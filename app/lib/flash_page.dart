@@ -678,43 +678,43 @@ class _FlashPageState extends State<FlashPage> {
             // ปุ่ม: ส่งเข้าเกจ (เก็บไว้ ไม่อัด) + FLASH ECU (อัดเลย)
             Row(children: [
               if (!c.onCable) ...[
-                Expanded(flex: 4, child: InkWell(
+                Expanded(flex: 1, child: InkWell(
                   onTap: canSend ? _send : null,
                   borderRadius: BorderRadius.circular(10),
                   child: Opacity(
                     opacity: canSend ? 1 : 0.45,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 13),
+                      height: 52,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: th.c.withOpacity(0.14),
                         border: Border.all(color: th.c, width: 1.4),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      child: FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisSize: MainAxisSize.min, children: [
                         Icon(Icons.save_alt, size: 16, color: th.c),
                         const SizedBox(width: 6),
-                        Text(sending ? 'กำลังส่ง...' : 'ส่งเข้าเกจ', style: const TextStyle(fontFamily: kFont, fontSize: 13.5, color: Colors.white)),
-                      ]),
+                        Text(sending ? 'กำลังส่ง...' : 'ส่งเข้าเกจ', maxLines: 1, style: const TextStyle(fontFamily: kFont, fontSize: 14, color: Colors.white)),
+                      ])),
                     ),
                   ),
                 )),
                 const SizedBox(width: 8),
               ],
-              Expanded(flex: 5, child: InkWell(
+              Expanded(flex: 1, child: InkWell(
                 onTap: canGo ? _flashNow : null,
                 borderRadius: BorderRadius.circular(10),
                 child: Opacity(
                   opacity: canGo ? 1 : 0.45,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    height: 52,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: kBad.withOpacity(busy ? 0.25 : 0.55),
                       border: Border.all(color: kBad, width: 1.6),
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: Text(busy ? 'กำลังเขียน...' : 'FLASH ECU', style: const TextStyle(fontFamily: kFont, fontSize: 17, color: Colors.white)),
+                    child: FittedBox(fit: BoxFit.scaleDown, child: Text(busy ? 'กำลังเขียน...' : 'FLASH ECU', maxLines: 1, style: const TextStyle(fontFamily: kFont, fontSize: 17, color: Colors.white))),
                   ),
                 ),
               )),

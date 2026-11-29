@@ -1,7 +1,7 @@
 name: gauge   # ต้องตรงกับ --project-name ใน build-apk.yml (แพ็กเกจ Android = com.ftp.gauge)
 description: TIWSHOP smart gauge app (BLE client for the TIWSHOP SMART GAUGE ESP32 K-Line gauge)
 publish_to: none
-version: 1.16.0+51   # 1.16.0 = เพิ่มปุ่ม "ส่งเข้าเกจ" (เก็บไฟล์ในเกจไม่ต้องอัด) ; ออกรุ่นใหม่ให้เพิ่มเลขหลัง + ทุกครั้ง
+version: 1.16.1+52   # 1.16.1 = แก้ปุ่ม FLASH ECU ตัวหนังสือตกบรรทัด (ปุ่มเท่ากัน สูงเท่ากัน ย่อพอดีบรรทัดเดียว)
 
 environment:
   sdk: ">=3.3.0 <4.0.0"
