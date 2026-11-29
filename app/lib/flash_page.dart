@@ -328,7 +328,7 @@ class _FlashPageState extends State<FlashPage> {
     if (!mounted) return;
     setState(() {
       sending = false; sendProg = null;
-      if (err == null) { sentName = s.name; msg = 'ส่ง ${s.name} ไปเกจแล้ว — ขั้นต่อไป: กดเขียนลงกล่อง'; msgErr = false; }
+      if (err == null) { sentName = s.name; msg = 'ส่ง ${s.name} เข้าเกจแล้ว · เก็บไว้ในเกจ เลือกเบอร์ในเกจแล้วค่อยอัดได้'; msgErr = false; }
       else { msg = err; msgErr = true; }
     });
   }
@@ -604,6 +604,7 @@ class _FlashPageState extends State<FlashPage> {
         final done = t.flashState == 6, fail = t.flashState == 7;
         final busy = sending || active;
         final canGo = sel != null && conn && c.flashSupported && !busy;
+        final canSend = sel != null && conn && c.flashSupported && !busy && !c.onCable;  // ส่งเก็บในเกจ (ไม่อัด) — เฉพาะตอนเชื่อมบลูทูธเกจ
         final vDet = t.flashVendor == 1 ? 'Keihin' : (t.flashVendor == 2 ? 'Shindengen' : null);
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           // สถานะกล่อง
@@ -674,24 +675,52 @@ class _FlashPageState extends State<FlashPage> {
               );
             }),
             const SizedBox(height: 10),
-            // ปุ่มเดียว
-            InkWell(
-              onTap: canGo ? _flashNow : null,
-              borderRadius: BorderRadius.circular(10),
-              child: Opacity(
-                opacity: canGo ? 1 : 0.45,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: kBad.withOpacity(busy ? 0.25 : 0.55),
-                    border: Border.all(color: kBad, width: 1.6),
-                    borderRadius: BorderRadius.circular(10),
+            // ปุ่ม: ส่งเข้าเกจ (เก็บไว้ ไม่อัด) + FLASH ECU (อัดเลย)
+            Row(children: [
+              if (!c.onCable) ...[
+                Expanded(flex: 4, child: InkWell(
+                  onTap: canSend ? _send : null,
+                  borderRadius: BorderRadius.circular(10),
+                  child: Opacity(
+                    opacity: canSend ? 1 : 0.45,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: th.c.withOpacity(0.14),
+                        border: Border.all(color: th.c, width: 1.4),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        Icon(Icons.save_alt, size: 16, color: th.c),
+                        const SizedBox(width: 6),
+                        Text(sending ? 'กำลังส่ง...' : 'ส่งเข้าเกจ', style: const TextStyle(fontFamily: kFont, fontSize: 13.5, color: Colors.white)),
+                      ]),
+                    ),
                   ),
-                  child: Text(busy ? 'กำลังเขียน...' : 'FLASH ECU', style: const TextStyle(fontFamily: kFont, fontSize: 17, color: Colors.white)),
+                )),
+                const SizedBox(width: 8),
+              ],
+              Expanded(flex: 5, child: InkWell(
+                onTap: canGo ? _flashNow : null,
+                borderRadius: BorderRadius.circular(10),
+                child: Opacity(
+                  opacity: canGo ? 1 : 0.45,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: kBad.withOpacity(busy ? 0.25 : 0.55),
+                      border: Border.all(color: kBad, width: 1.6),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(busy ? 'กำลังเขียน...' : 'FLASH ECU', style: const TextStyle(fontFamily: kFont, fontSize: 17, color: Colors.white)),
+                  ),
                 ),
-              ),
-            ),
+              )),
+            ]),
+            if (!c.onCable) const Padding(padding: EdgeInsets.only(top: 6),
+              child: Text('ส่งเข้าเกจ = เก็บไฟล์ไว้ในเกจเฉยๆ (ได้หลายเบอร์) · FLASH ECU = อัดลงกล่องเลย', style: TextStyle(color: Colors.white54, fontSize: 10.5))),
             const SizedBox(height: 8),
             // ความคืบหน้า: ส่งไฟล์ (0-100) -> เขียนกล่อง (flashPct)
             if (sending || active || done || fail) ...[
