@@ -17,6 +17,7 @@ const bool cableSupported = true;
 abstract class CableSession {
   Future<bool> connect();
   Future<bool> reconnect(); // ต่อ ECU ใหม่ (ใช้พอร์ตเดิม) หลังอัด/ปิดเปิดกุญแจ
+  bool get recovery; // true = กล่องหลับ/บริค อยู่โหมด bootloader (แฟลชกู้ได้ แต่ไม่มีค่าสด)
   String? get ecmIdHex;
   int? get flashCount; // จำนวนครั้งที่กล่องถูกเขียน
   Future<Map<String, double?>?> readLive();
@@ -31,12 +32,27 @@ class _CableSessionImpl implements CableSession {
   KLine? _kl;
   final List<int> _ecm = [];
   int? _flashCount;
+  bool _recovery = false;
 
   @override
   String? get ecmIdHex => _ecm.length >= 5 ? _ecm.take(5).map((b) => b.toRadixString(16).padLeft(2, '0')).join().toUpperCase() : null;
 
   @override
   int? get flashCount => _flashCount;
+
+  @override
+  bool get recovery => _recovery;
+
+  // กล่องหลับ/บริค (หลังแฟลชค้าง) ไม่ตอบ init ปกติ แต่ยังอยู่ในโหมด bootloader -> ตรวจว่าตอบคำสั่ง boot ไหม
+  Future<bool> _bootResponds() async {
+    final kl = _kl!;
+    kl.flush();
+    var r = await kl.flCmd([0x7E, 0x06, 0x01, 0x01, 0x00, 0x7A]); // Keihin boot status
+    if (r != null && r.length > 3 && r[3] != 0x0F) return true;
+    r = await kl.flCmd([0x7C, 0x06, 0x02, 0x01, 0x00, 0x7B], sleepMs: 150); // Shindengen boot status
+    if (r != null && r.length > 3 && r[3] != 0x0F) return true;
+    return false;
+  }
 
   // รหัสกล่อง + ล็อกตารางสำหรับ live (เซสชัน 72 ปกติ ไม่ยุ่งกับคำสั่งอัด)
   Future<void> _identLive() async {
@@ -75,19 +91,33 @@ class _CableSessionImpl implements CableSession {
     }
     final kl = KLine(_port!);
     _kl = kl;
-    if (!await kl.init()) return false;
-    await _readFlashCountOnce(); // อ่านจำนวนแฟลช แล้ว init ใหม่ในตัว
-    await _identLive(); // รหัสกล่อง + ตาราง (เซสชันสะอาด)
-    return true;
+    if (await kl.init()) {
+      _recovery = false;
+      await _readFlashCountOnce(); // อ่านจำนวนแฟลช แล้ว init ใหม่ในตัว
+      await _identLive(); // รหัสกล่อง + ตาราง (เซสชันสะอาด)
+      return true;
+    }
+    // init ปกติไม่ผ่าน -> อาจเป็นกล่องหลับ/บริค : เข้าโหมดกู้คืนถ้ายังตอบ bootloader (ให้กดแฟลชกู้ได้)
+    if (await _bootResponds()) {
+      _recovery = true;
+      _ecm.clear();
+      _flashCount = null;
+      return true;
+    }
+    return false;
   }
 
   @override
   Future<bool> reconnect() async {
     final kl = _kl;
     if (kl == null) return false;
-    if (!await kl.init()) return false;
-    await _identLive(); // ต่อใหม่ไม่ยุ่งกับคำสั่งจำนวนแฟลช (กันวนรบกวนเซสชัน)
-    return true;
+    if (await kl.init()) {
+      _recovery = false;
+      await _identLive(); // ต่อใหม่ไม่ยุ่งกับคำสั่งจำนวนแฟลช (กันวนรบกวนเซสชัน)
+      return true;
+    }
+    if (await _bootResponds()) { _recovery = true; _ecm.clear(); _flashCount = null; return true; }
+    return false;
   }
 
   @override

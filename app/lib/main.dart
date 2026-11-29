@@ -1189,11 +1189,24 @@ class GaugeController extends ChangeNotifier {
   int _cFail = 0;
   bool _cReconnecting = false;
   // วนอ่านค่าสดแบบต่อเนื่อง: อ่านเสร็จอ่านต่อทันที -> อัปเดตเร็วสุดเท่าที่ ECU ตอบไหว
+  bool get cableRecovery => _cable?.recovery ?? false;
   Future<void> _cableLoop() async {
     final s = _cable;
     if (s == null) return;
     while (identical(_cable, s)) {
       if (_cFlashing || _cReconnecting) { await Future.delayed(const Duration(milliseconds: 40)); continue; }
+      // โหมดกู้คืน (กล่องหลับ): ไม่วนอ่านค่าสด แต่ให้กดแฟลชกู้ได้ แล้วคอยเช็คว่ากลับมาปกติไหม
+      if (s.recovery) {
+        t = _cableTel(null);
+        notifyListeners();
+        await Future.delayed(const Duration(milliseconds: 400));
+        if (!identical(_cable, s)) break;
+        if (_cFlashing) continue; // กำลังแฟลชกู้คืนอยู่ อย่าไปแย่งพอร์ต
+        _cReconnecting = true;
+        try { await s.reconnect(); } catch (_) {}
+        _cReconnecting = false;
+        continue;
+      }
       Map<String, double?>? m;
       try { m = await s.readLive(); } catch (_) { m = null; }
       if (!identical(_cable, s)) break;
@@ -1233,6 +1246,7 @@ class GaugeController extends ChangeNotifier {
     final s = _cable;
     if (s == null) return 'ยังไม่ได้ต่อสาย';
     _cFlashing = true;
+    while (_cReconnecting) { await Future.delayed(const Duration(milliseconds: 20)); } // รอลูปกู้คืนที่กำลังทำงานให้จบก่อน
     _cFlashState = 1; _cFlashPct = 0;
     t = _cableTel(null); notifyListeners();
     bool ok;

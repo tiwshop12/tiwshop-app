@@ -7,6 +7,7 @@ const bool cableSupported = false;
 abstract class CableSession {
   Future<bool> connect();
   Future<bool> reconnect();
+  bool get recovery;
   String? get ecmIdHex;
   int? get flashCount;
   Future<Map<String, double?>?> readLive();
