@@ -523,6 +523,7 @@ class _FlashPageState extends State<FlashPage> {
               child: Row(children: [
                 _pill(conn ? 'เกจเชื่อมต่อแล้ว' : 'ยังไม่ได้เชื่อมต่อเกจ', conn ? kGreen : kBad),
                 _pill(c.cableRecovery ? 'โหมดกู้คืน (กล่องหลับ)' : (c.t.ecu != null ? c.t.ecu!.name : (c.t.ecmId != null ? 'ECM ${c.t.ecmId}' : 'ไม่พบกล่อง')), c.cableRecovery ? kAmber : (c.t.ecmId != null ? kGreen : Colors.white38)),
+                if (c.onCable && c.cableMsg.isNotEmpty) _pill(c.cableMsg, kAmber),
               ]),
             );
           },

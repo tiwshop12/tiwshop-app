@@ -411,6 +411,7 @@ class GaugeController extends ChangeNotifier {
   Timer? _cablePoll;
   bool _cFlashing = false;
   int _cFlashState = 0, _cFlashPct = 0;
+  String cableMsg = ''; // สถานะสาย (กำลังเชื่อมต่อใหม่/อัดเสร็จ ฯลฯ) โชว์ให้ผู้ใช้เห็นเหมือนโปรแกรม PC
   bool get onCable => _cable != null;
   bool demo = false;
   bool gpsOk = false;
@@ -1214,14 +1215,17 @@ class GaugeController extends ChangeNotifier {
         _cFail++;
         // อ่านไม่ได้ติดกัน (อัดเสร็จ/ปิดเปิดกุญแจ) -> ต่อ ECU ใหม่อัตโนมัติ
         if (_cFail >= 5) {
+          cableMsg = 'กำลังเชื่อมต่อใหม่…';
+          notifyListeners();
           _cReconnecting = true;
           bool ok = false;
           try { ok = await s.reconnect(); } catch (_) {}
           _cReconnecting = false;
-          if (ok) _cFail = 0;
+          if (ok) { _cFail = 0; cableMsg = s.recovery ? 'โหมดกู้คืน (กล่องหลับ)' : 'เชื่อมต่อกล่องใหม่แล้ว'; }
         }
       } else {
         _cFail = 0;
+        if (cableMsg.isNotEmpty) cableMsg = ''; // มีค่าสดแล้ว = เชื่อมต่อปกติ
       }
       if (!identical(_cable, s)) break;
       t = _cableTel(m);
@@ -1257,6 +1261,8 @@ class GaugeController extends ChangeNotifier {
       }, (log) {});
     } catch (_) { ok = false; }
     _cFlashState = ok ? 6 : 7; _cFlashPct = ok ? 100 : 0;
+    cableMsg = ok ? 'อัดสำเร็จ · ปิด–เปิดกุญแจ 1 ครั้ง ระบบจะเชื่อมต่อใหม่ให้เอง' : '';
+    _cFail = 0; // ให้วนเชื่อมต่อใหม่ทันทีหลังอัด (กล่องกำลังรีบูต)
     t = _cableTel(null); notifyListeners();
     _cFlashing = false;
     return ok ? null : 'อัดไม่สำเร็จ (ดูสถานะด้านบน)';
@@ -1270,6 +1276,7 @@ class GaugeController extends ChangeNotifier {
       final c = _cable;
       _cable = null;
       _cFlashing = false;
+      cableMsg = '';
       try { await c?.dispose(); } catch (_) {}
     }
     _retryTimer?.cancel();
@@ -2001,8 +2008,6 @@ class _GaugePageState extends State<GaugePage> {
                 ),
                 _btn(c.link == LinkState.connected ? 'ตัดการเชื่อมต่อ' : 'เชื่อมต่อ',
                     () => c.link == LinkState.connected ? c.disconnect() : pickGauge(context, c), th),
-                const SizedBox(width: 6),
-                _btn('DEMO', c.toggleDemo, th, active: c.demo),
                 const SizedBox(width: 6),
                 _btn('FLASH ECU', () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => FlashPage(c: c))), th),
                 if (!kIsWeb && cableSupported) ...[
@@ -3583,6 +3588,11 @@ class _SettingsPageState extends State<SettingsPage> {
                       child: Column(children: [
                         _panel(th, 'ธีมสี', Wrap(spacing: 14, runSpacing: 14, children: [
                           for (int i = 0; i < kThemes.length; i++) _themeDot(i),
+                        ])),
+                        const SizedBox(height: 12),
+                        _panel(th, 'โหมดทดสอบ (DEMO)', Row(children: [
+                          const Expanded(child: Text('จำลองค่าการขี่ ไว้ลองแอพโดยไม่ต้องต่อรถ', style: TextStyle(color: Colors.white70, fontSize: 13))),
+                          Switch(value: widget.c.demo, activeColor: th.c, onChanged: (_) => widget.c.toggleDemo()),
                         ])),
                         const SizedBox(height: 12),
                         _panel(th, 'พื้นหลัง', Wrap(spacing: 12, runSpacing: 12, children: [
