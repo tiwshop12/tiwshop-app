@@ -38,8 +38,8 @@ class _CableSessionImpl implements CableSession {
   @override
   int? get flashCount => _flashCount;
 
-  // อ่านรหัสกล่อง + จำนวนแฟลช + ล็อกตาราง (ใช้ตอน connect และ reconnect)
-  Future<void> _ident() async {
+  // รหัสกล่อง + ล็อกตารางสำหรับ live (เซสชัน 72 ปกติ ไม่ยุ่งกับคำสั่งอัด)
+  Future<void> _identLive() async {
     final kl = _kl!;
     final id = await kl.readEcuId();
     if (id != null) {
@@ -48,12 +48,19 @@ class _CableSessionImpl implements CableSession {
         ..addAll(id);
       kl.profile = KLine.profileFromName(ecuModelFromId(id) ?? '');
     }
-    // จำนวนแฟลช: Keihin 7D 06 01 01 03 78 ; ถ้าไม่ตอบ ลอง Shindengen 7B 06 02 01 03 79 ; ค่า = reply[6]
-    _flashCount = null;
-    var r = await kl.flCmd([0x7D, 0x06, 0x01, 0x01, 0x03, 0x78]);
-    r ??= await kl.flCmd([0x7B, 0x06, 0x02, 0x01, 0x03, 0x79], sleepMs: 150);
-    if (r != null && r.length >= 7) _flashCount = r[6];
     await kl.pickEngineTable();
+  }
+
+  // อ่านจำนวนแฟลชครั้งเดียว (คำสั่ง 7D/7B อาจรบกวนเซสชัน -> เริ่มเซสชันใหม่หลังอ่าน)
+  Future<void> _readFlashCountOnce() async {
+    final kl = _kl!;
+    _flashCount = null;
+    try {
+      var r = await kl.flCmd([0x7D, 0x06, 0x01, 0x01, 0x03, 0x78]);
+      r ??= await kl.flCmd([0x7B, 0x06, 0x02, 0x01, 0x03, 0x79], sleepMs: 150);
+      if (r != null && r.length >= 7) _flashCount = r[6];
+    } catch (_) {}
+    await kl.init(); // เริ่มเซสชันใหม่ให้ live อ่านได้แน่นอน
   }
 
   @override
@@ -69,7 +76,8 @@ class _CableSessionImpl implements CableSession {
     final kl = KLine(_port!);
     _kl = kl;
     if (!await kl.init()) return false;
-    await _ident();
+    await _readFlashCountOnce(); // อ่านจำนวนแฟลช แล้ว init ใหม่ในตัว
+    await _identLive(); // รหัสกล่อง + ตาราง (เซสชันสะอาด)
     return true;
   }
 
@@ -78,7 +86,7 @@ class _CableSessionImpl implements CableSession {
     final kl = _kl;
     if (kl == null) return false;
     if (!await kl.init()) return false;
-    await _ident();
+    await _identLive(); // ต่อใหม่ไม่ยุ่งกับคำสั่งจำนวนแฟลช (กันวนรบกวนเซสชัน)
     return true;
   }
 
