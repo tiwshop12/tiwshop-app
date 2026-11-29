@@ -36,7 +36,7 @@ class KLine {
     final end = DateTime.now().millisecondsSinceEpoch + timeoutMs;
     while (_buf.isEmpty) {
       if (DateTime.now().millisecondsSinceEpoch >= end) return null;
-      await Future.delayed(const Duration(milliseconds: 2));
+      await Future.delayed(const Duration(milliseconds: 1)); // รอไบต์ถัดไปแบบถี่ ลดดีเลย์ค่าสด
     }
     return _buf.removeAt(0);
   }
@@ -183,7 +183,7 @@ class KLine {
   Future<Live?> readEngine([int? id]) async {
     final t = id ?? _tableA;
     if (t == null) return null;
-    final d = await readBlock(0x71, t, 1000);
+    final d = await readBlock(0x71, t, 300); // อ่านสั้น ๆ ล้มแล้วฟื้นเร็ว ไม่ค้างรอบละ 1 วิ
     if (d == null) return null;
     return _decodeEngine(t, d);
   }

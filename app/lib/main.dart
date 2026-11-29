@@ -1183,33 +1183,38 @@ class GaugeController extends ChangeNotifier {
     _cFlashState = 0; _cFlashPct = 0;
     t = _cableTel(null);
     notifyListeners();
-    _cablePoll = Timer.periodic(const Duration(milliseconds: 220), (_) => _cableTick());
+    _cableLoop(); // อ่านค่าสดต่อเนื่องเต็มสปีด (ไม่ใช่ตั้งเวลาเป็นรอบ) ให้ลื่นเท่าที่สาย K-Line ไหว
   }
 
   int _cFail = 0;
   bool _cReconnecting = false;
-  Future<void> _cableTick() async {
+  // วนอ่านค่าสดแบบต่อเนื่อง: อ่านเสร็จอ่านต่อทันที -> อัปเดตเร็วสุดเท่าที่ ECU ตอบไหว
+  Future<void> _cableLoop() async {
     final s = _cable;
-    if (s == null || _cFlashing || _cReconnecting) return;
-    Map<String, double?>? m;
-    try { m = await s.readLive(); } catch (_) { m = null; }
-    if (_cable == null) return;
-    if (m == null) {
-      _cFail++;
-      // อ่านไม่ได้ติดกัน (เช่น อัดเสร็จ/ปิดเปิดกุญแจ) -> ต่อ ECU ใหม่อัตโนมัติ
-      if (_cFail >= 5) {
-        _cReconnecting = true;
-        bool ok = false;
-        try { ok = await s.reconnect(); } catch (_) {}
-        _cReconnecting = false;
-        if (ok) _cFail = 0;
+    if (s == null) return;
+    while (identical(_cable, s)) {
+      if (_cFlashing || _cReconnecting) { await Future.delayed(const Duration(milliseconds: 40)); continue; }
+      Map<String, double?>? m;
+      try { m = await s.readLive(); } catch (_) { m = null; }
+      if (!identical(_cable, s)) break;
+      if (m == null) {
+        _cFail++;
+        // อ่านไม่ได้ติดกัน (อัดเสร็จ/ปิดเปิดกุญแจ) -> ต่อ ECU ใหม่อัตโนมัติ
+        if (_cFail >= 5) {
+          _cReconnecting = true;
+          bool ok = false;
+          try { ok = await s.reconnect(); } catch (_) {}
+          _cReconnecting = false;
+          if (ok) _cFail = 0;
+        }
+      } else {
+        _cFail = 0;
       }
-    } else {
-      _cFail = 0;
+      if (!identical(_cable, s)) break;
+      t = _cableTel(m);
+      notifyListeners();
+      await Future.delayed(Duration.zero); // ปล่อยคิวให้ UI/บลูทูธทำงาน
     }
-    if (_cable == null) return;
-    t = _cableTel(m);
-    notifyListeners();
   }
 
   Telemetry _cableTel(Map<String, double?>? m) => Telemetry(
