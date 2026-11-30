@@ -1,7 +1,7 @@
 name: gauge   # ต้องตรงกับ --project-name ใน build-apk.yml (แพ็กเกจ Android = com.ftp.gauge)
 description: TIWSHOP smart gauge app (BLE client for the TIWSHOP SMART GAUGE ESP32 K-Line gauge)
 publish_to: none
-version: 1.17.1+55   # DYNO โปร: หลายรันทับกันมีสีแยก + รายการรัน + สลับแกน RPM/ความเร็ว/เวลา + สรุป Max Power/Torque + ค่าสด
+version: 1.18.0+56   # DYNO เต็มจอพื้นดำ เริ่ม/หยุดอัตโนมัติจาก TPS+RPM แยกเป็นปุ่มข้างตั้งค่า
 
 environment:
   sdk: ">=3.3.0 <4.0.0"

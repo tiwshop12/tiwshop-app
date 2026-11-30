@@ -2016,6 +2016,10 @@ class _GaugePageState extends State<GaugePage> {
                   _btn('CABLE', () => c.onCable ? c.disconnect() : c.connectCable(), th, active: c.onCable),
                 ],
                 const SizedBox(width: 6),
+                _iconBtn(Icons.speed, th, () {
+                  Navigator.of(context).push(MaterialPageRoute(builder: (_) => DynoScreen(c: c)));
+                }),
+                const SizedBox(width: 6),
                 _iconBtn(Icons.settings, th, () {
                   Navigator.of(context).push(MaterialPageRoute(builder: (_) => SettingsPage(c: c)));
                 }),
@@ -2056,7 +2060,7 @@ class _GaugePageState extends State<GaugePage> {
                         },
                         // TIWSHOP: สร้างเฉพาะหน้าที่เห็นบนจอ (เดิมสร้างครบ 6 หน้าทุกครั้งที่ค่าเปลี่ยน)
                         children: [
-                          for (int pi = 0; pi < 9; pi++)
+                          for (int pi = 0; pi < 8; pi++)
                             RepaintBoundary(child: Builder(builder: (_) => switch (pi) {
                                   0 => DashPage(c: c),
                                   1 => _mainPage(th, blinkOn),
@@ -2065,8 +2069,7 @@ class _GaugePageState extends State<GaugePage> {
                                   4 => _afrPage(th),
                                   5 => _dragPage(th),
                                   6 => _dtcPage(th),
-                                  7 => TopSpeedPage(c: c),
-                                  _ => DynoPage(c: c),
+                                  _ => TopSpeedPage(c: c),
                                 })),
                         ],
                       ),
@@ -2087,7 +2090,7 @@ class _GaugePageState extends State<GaugePage> {
           left: 0, right: 0, bottom: 3,
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             // TIWSHOP: จุดบอกหน้าแตะเพื่อกระโดดไปหน้านั้นได้ (ช่วยคอม/เว็บ)
-            for (int i = 0; i < 9; i++)
+            for (int i = 0; i < 8; i++)
               GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () => _goPage(i),
@@ -2104,7 +2107,7 @@ class _GaugePageState extends State<GaugePage> {
                 ),
               ),
             const SizedBox(width: 8),
-            IgnorePointer(child: Text(const ['DASH', 'GAUGE', 'GRID', 'GRAPH', 'AFR LOG', 'DRAG LOG', 'DTC', 'TOP SPEED', 'DYNO'][page], style: const TextStyle(fontFamily: kFont, fontSize: 7, color: Colors.white54))),
+            IgnorePointer(child: Text(const ['DASH', 'GAUGE', 'GRID', 'GRAPH', 'AFR LOG', 'DRAG LOG', 'DTC', 'TOP SPEED'][page], style: const TextStyle(fontFamily: kFont, fontSize: 7, color: Colors.white54))),
           ]),
         ),
         // แสงเตือน SHIFT: แดงฟุ้งจากขอบทั้ง 4 เข้ากลางจอ กระพริบ
@@ -2124,14 +2127,14 @@ class _GaugePageState extends State<GaugePage> {
   // ----- หน้า 1: เกจ -----
   // TIWSHOP: กระโดด/เลื่อนไปหน้าที่กำหนด (ใช้โดยจุดบอกหน้า + ปุ่มลูกศรบนคอม)
   void _goPage(int i) {
-    i = i.clamp(0, 8);
+    i = i.clamp(0, 7);
     if (!pc.hasClients) return;
     pc.animateToPage(i, duration: const Duration(milliseconds: 280), curve: Curves.easeOut);
   }
 
   // TIWSHOP: ปุ่มลูกศรซ้าย/ขวา ลอยบนขอบจอ สำหรับคอม/เว็บ
   Widget _pageArrow(AppTheme th, {required bool left}) {
-    final enabled = left ? page > 0 : page < 8;
+    final enabled = left ? page > 0 : page < 7;
     return Positioned(
       left: left ? 2 : null,
       right: left ? null : 2,
