@@ -50,6 +50,8 @@ class _DynoScreenState extends State<DynoScreen> {
   Timer? _tick;
   DynoAxis axis = DynoAxis.rpm;
   List<DynoRun> _runs = [];
+  // เส้นที่เลือกโชว์บนกราฟ : 0=HP 1=TORQUE 2=RPM 3=SPEED 4=TPS 5=AFR(O2)  (ค่าเริ่มต้น HP+Torque)
+  List<int> _chans = [0, 1];
 
   bool _auto = true;         // AUTO / MANUAL
   bool _rec = false;
@@ -74,6 +76,7 @@ class _DynoScreenState extends State<DynoScreen> {
   Future<void> _load() async {
     final p = await SharedPreferences.getInstance();
     _auto = p.getBool('dynoAuto') ?? true;
+    final ch = p.getStringList('dynoChans'); if (ch != null) _chans = ch.map(int.parse).toList();
     _bikeKg = p.getDouble('dynoBikeKg') ?? 115;
     _riderKg = p.getDouble('dynoRiderKg') ?? 65;
     _cal = p.getDouble('dynoCal') ?? 1.0;
@@ -231,6 +234,11 @@ class _DynoScreenState extends State<DynoScreen> {
 
   List<DynoRun> get _shown => [for (final r in _runs) if (r.vis) r];
 
+  void _toggleChan(int ch) {
+    setState(() { _chans = _chans.contains(ch) ? _chans.where((e) => e != ch).toList() : [..._chans, ch]; });
+    SharedPreferences.getInstance().then((p) => p.setStringList('dynoChans', _chans.map((e) => e.toString()).toList()));
+  }
+
   Future<void> _exportCsv() async {
     final shown = _shown;
     if (shown.isEmpty) { setState(() => _status = 'ไม่มีรันให้ส่งออก'); return; }
@@ -295,19 +303,19 @@ class _DynoScreenState extends State<DynoScreen> {
         Expanded(child: Row(children: [
           // ---- ซ้าย: ค่าสด ----
           Container(width: 80, color: Colors.black, padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 6),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              _readout('RPM', _liveRpm.round().toString(), const Color(0xFFFFB020)),
-              _readout('SPEED', _liveSpd.round().toString(), const Color(0xFF35C5FF)),
-              _readout('HP', _liveHp.toStringAsFixed(1), const Color(0xFF3CFF8A)),
-              _readout('TORQUE', _liveTq.toStringAsFixed(0), Colors.white),
-              _readout('TPS %', _liveTps.round().toString(), const Color(0xFFFF8A3A)),
+            child: ListView(children: [
+              _readout('RPM', _liveRpm.round().toString(), const Color(0xFFFFB020), 2),
+              _readout('SPEED', _liveSpd.round().toString(), const Color(0xFF35C5FF), 3),
+              _readout('HP', _liveHp.toStringAsFixed(1), const Color(0xFF3CFF8A), 0),
+              _readout('TORQUE', _liveTq.toStringAsFixed(0), Colors.white, 1),
+              _readout('TPS %', _liveTps.round().toString(), const Color(0xFFFF8A3A), 4),
               _afrReadout(),
             ]),
           ),
           // ---- กลาง: กราฟ + แกน + สรุป ----
           Expanded(child: Column(children: [
             Expanded(child: CustomPaint(size: Size.infinite, painter: _DynoPainter(
-              runs: shown, axis: axis, rec: _rec, recRpm: _liveRpm,
+              runs: shown, axis: axis, chans: _chans, rec: _rec, recRpm: _liveRpm,
               emptyMsg: _runs.isEmpty && !_rec ? (connected ? (_auto ? 'AUTO: เหยียบคันเร่งสุดในเกียร์เดียว + มี GPS\nรอบขึ้น = เริ่มวัดเอง · ปล่อยคันเร่ง/เปลี่ยนเกียร์ = จบ' : 'MANUAL: กด START แล้วลากรอบ · กด STOP เพื่อจบ') : 'ยังไม่ได้เชื่อมต่อเกจ/กล่อง') : null,
             ))),
             Container(color: Colors.black, padding: const EdgeInsets.fromLTRB(6, 4, 6, 4),
@@ -366,13 +374,29 @@ class _DynoScreenState extends State<DynoScreen> {
       ]));
   }
 
-  Widget _readout(String label, String val, Color col) => Padding(padding: const EdgeInsets.only(bottom: 6),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Container(padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1), decoration: BoxDecoration(color: col.withOpacity(0.92), borderRadius: BorderRadius.circular(3)),
-          child: Text(label, style: const TextStyle(fontFamily: kFont, fontSize: 8, color: Colors.black))),
-        const SizedBox(height: 2),
-        Text(val, style: const TextStyle(fontFamily: kFont, fontSize: 18, color: Colors.white, height: 1.0)),
-      ]));
+  Widget _readout(String label, String val, Color col, int ch) {
+    final on = _chans.contains(ch);
+    return Padding(padding: const EdgeInsets.only(bottom: 6), child: GestureDetector(
+      onTap: () => _toggleChan(ch),
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(4, 3, 4, 4),
+        decoration: BoxDecoration(
+          color: on ? col.withOpacity(0.12) : Colors.transparent,
+          border: Border.all(color: on ? col : Colors.white12, width: 1.1), borderRadius: BorderRadius.circular(6)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Container(padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1), decoration: BoxDecoration(color: on ? col : col.withOpacity(0.35), borderRadius: BorderRadius.circular(3)),
+              child: Text(label, style: const TextStyle(fontFamily: kFont, fontSize: 8, color: Colors.black))),
+            const Spacer(),
+            Icon(on ? Icons.visibility : Icons.visibility_off, size: 11, color: on ? col : Colors.white24),
+          ]),
+          const SizedBox(height: 2),
+          Text(val, style: TextStyle(fontFamily: kFont, fontSize: 18, color: on ? Colors.white : Colors.white54, height: 1.0)),
+        ]),
+      ),
+    ));
+  }
 
   Widget _afrReadout() {
     final o = _liveO2; String w; Color col;
@@ -380,12 +404,26 @@ class _DynoScreenState extends State<DynoScreen> {
     else if (o >= 0.6) { w = 'หนา'; col = const Color(0xFFFF4D4D); }
     else if (o >= 0.35) { w = 'พอดี'; col = const Color(0xFF3CFF8A); }
     else { w = 'บาง'; col = const Color(0xFFFFB020); }
-    return Padding(padding: const EdgeInsets.only(bottom: 6), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Container(padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1), decoration: BoxDecoration(color: const Color(0xFFB98CFF).withOpacity(0.92), borderRadius: BorderRadius.circular(3)),
-        child: const Text('AFR (O2)', style: TextStyle(fontFamily: kFont, fontSize: 8, color: Colors.black))),
-      const SizedBox(height: 2),
-      Text(w, style: TextStyle(fontFamily: kFont, fontSize: 16, color: col, height: 1.0)),
-    ]));
+    final on = _chans.contains(5);
+    const pur = Color(0xFFB98CFF);
+    return Padding(padding: const EdgeInsets.only(bottom: 6), child: GestureDetector(
+      onTap: () => _toggleChan(5),
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(4, 3, 4, 4),
+        decoration: BoxDecoration(color: on ? pur.withOpacity(0.12) : Colors.transparent, border: Border.all(color: on ? pur : Colors.white12, width: 1.1), borderRadius: BorderRadius.circular(6)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Container(padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1), decoration: BoxDecoration(color: on ? pur : pur.withOpacity(0.35), borderRadius: BorderRadius.circular(3)),
+              child: const Text('AFR (O2)', style: TextStyle(fontFamily: kFont, fontSize: 8, color: Colors.black))),
+            const Spacer(),
+            Icon(on ? Icons.visibility : Icons.visibility_off, size: 11, color: on ? pur : Colors.white24),
+          ]),
+          const SizedBox(height: 2),
+          Text(w, style: TextStyle(fontFamily: kFont, fontSize: 16, color: col, height: 1.0)),
+        ]),
+      ),
+    ));
   }
 
   Widget _axisBtn(String label, DynoAxis a) => GestureDetector(onTap: () => setState(() => axis = a),
@@ -442,16 +480,21 @@ class _DynoScreenState extends State<DynoScreen> {
       ]));
 }
 
-// ====== วาดกราฟไดโน่ พื้นดำ ======
+// ข้อมูลแต่ละเส้น (ช่อง)
+const List<Color> _chanCol = [Color(0xFF3CFF8A), Color(0xFFFFFFFF), Color(0xFFFFB020), Color(0xFF35C5FF), Color(0xFFFF8A3A), Color(0xFFB98CFF)];
+const List<String> _chanName = ['HP', 'N·m', 'RPM', 'SPD', 'TPS', 'AFR'];
+List<double> _chanArr(DynoRun r, int ch) => switch (ch) { 0 => r.hp, 1 => r.tq, 2 => r.rpm, 3 => r.spd, 4 => r.tps, 5 => r.o2, _ => r.hp };
+
+// ====== วาดกราฟไดโน่ พื้นดำ : เลือกได้หลายเส้น ======
 class _DynoPainter extends CustomPainter {
-  final List<DynoRun> runs; final DynoAxis axis; final bool rec; final double recRpm; final String? emptyMsg;
-  _DynoPainter({required this.runs, required this.axis, required this.rec, required this.recRpm, required this.emptyMsg});
+  final List<DynoRun> runs; final DynoAxis axis; final List<int> chans; final bool rec; final double recRpm; final String? emptyMsg;
+  _DynoPainter({required this.runs, required this.axis, required this.chans, required this.rec, required this.recRpm, required this.emptyMsg});
   double _ax(DynoRun r, int i) => switch (axis) { DynoAxis.rpm => r.rpm[i], DynoAxis.speed => r.spd[i], DynoAxis.time => r.t[i] };
 
   @override
   void paint(Canvas cv, Size s) {
     cv.drawRect(Offset.zero & s, Paint()..color = Colors.black);
-    const padL = 40.0, padR = 42.0, padT = 12.0, padB = 22.0;
+    const padL = 42.0, padR = 44.0, padT = 12.0, padB = 22.0;
     final gw = s.width - padL - padR, gh = s.height - padT - padB;
     final grid = Paint()..color = const Color(0x22FFFFFF)..strokeWidth = 1;
     for (int i = 0; i <= 5; i++) { final y = padT + gh * i / 5; cv.drawLine(Offset(padL, y), Offset(padL + gw, y), grid); }
@@ -459,53 +502,79 @@ class _DynoPainter extends CustomPainter {
     cv.drawRect(Rect.fromLTWH(padL, padT, gw, gh), Paint()..color = const Color(0x55FFFFFF)..style = PaintingStyle.stroke..strokeWidth = 1);
 
     final tp = TextPainter(textDirection: TextDirection.ltr);
-    if (runs.isEmpty && !rec) {
-      tp.text = TextSpan(text: emptyMsg ?? '', style: const TextStyle(color: Colors.white38, fontSize: 13, height: 1.5));
-      tp.textAlign = TextAlign.center; tp.layout(maxWidth: gw);
-      tp.paint(cv, Offset(padL + (gw - tp.width) / 2, padT + gh / 2 - tp.height / 2));
-      return;
-    }
+    void center(String t) { tp.text = TextSpan(text: t, style: const TextStyle(color: Colors.white38, fontSize: 13, height: 1.5)); tp.textAlign = TextAlign.center; tp.layout(maxWidth: gw); tp.paint(cv, Offset(padL + (gw - tp.width) / 2, padT + gh / 2 - tp.height / 2)); tp.textAlign = TextAlign.left; }
+    void recMark() { if (rec) { tp.text = const TextSpan(text: '● REC', style: TextStyle(color: Color(0xFFFF4D4D), fontSize: 11, fontFamily: kFont)); tp.layout(); tp.paint(cv, Offset(padL + gw - tp.width - 6, padT + 3)); } }
+    if (runs.isEmpty) { if (emptyMsg != null) center(emptyMsg!); recMark(); return; }
+    if (chans.isEmpty) { center('แตะที่ค่าทางซ้าย เพื่อเลือกเส้นที่จะแสดง'); return; }
 
-    double xMin = double.infinity, xMax = -double.infinity, hMax = 0, qMax = 0;
-    for (final r in runs) {
-      for (int i = 0; i < r.rpm.length; i++) { final x = _ax(r, i); if (x < xMin) xMin = x; if (x > xMax) xMax = x; }
-      if (r.peakHp > hMax) hMax = r.peakHp; if (r.peakTq > qMax) qMax = r.peakTq;
-    }
+    // ช่วงแกน X
+    double xMin = double.infinity, xMax = -double.infinity;
+    for (final r in runs) { for (int i = 0; i < r.rpm.length; i++) { final x = _ax(r, i); if (x < xMin) xMin = x; if (x > xMax) xMax = x; } }
     if (!xMin.isFinite || xMax - xMin < 1) { xMin = 0; xMax = axis == DynoAxis.rpm ? 10000 : 1; }
-    hMax = hMax < 1 ? 20 : hMax * 1.18; qMax = qMax < 1 ? 20 : qMax * 1.18;
     double xx(double v) => padL + gw * (v - xMin) / (xMax - xMin);
-    double yh(double v) => padT + gh * (1 - v / hMax);
-    double yq(double v) => padT + gh * (1 - v / qMax);
 
+    // หาค่าสูงสุดของแต่ละช่อง (normalize แยกช่อง)
+    final cmax = <int, double>{};
+    for (final ch in chans) { double mx = 0; for (final r in runs) { for (final v in _chanArr(r, ch)) { if (v.isFinite && v > mx) mx = v; } } cmax[ch] = mx < 1e-6 ? 1 : mx * 1.15; }
+
+    // ป้ายแกน X
     for (int i = 0; i <= 6; i++) {
       final v = xMin + (xMax - xMin) * i / 6, x = padL + gw * i / 6;
       final txt = axis == DynoAxis.rpm ? '${(v / 1000).toStringAsFixed(1)}k' : v.toStringAsFixed(axis == DynoAxis.time ? 1 : 0);
-      tp.text = TextSpan(text: txt, style: const TextStyle(color: Colors.white54, fontSize: 9)); tp.layout(); tp.paint(cv, Offset(x - tp.width / 2, padT + gh + 4));
+      tp.text = TextSpan(text: txt, style: const TextStyle(color: Colors.white54, fontSize: 9)); tp.textAlign = TextAlign.left; tp.layout(); tp.paint(cv, Offset(x - tp.width / 2, padT + gh + 4));
     }
-    for (int i = 0; i <= 5; i++) {
-      final y = padT + gh * i / 5;
-      tp.text = TextSpan(text: (hMax * (1 - i / 5)).toStringAsFixed(0), style: const TextStyle(color: Color(0xFF3CFF8A), fontSize: 8)); tp.layout(); tp.paint(cv, Offset(padL - tp.width - 4, y - 5));
-      tp.text = TextSpan(text: (qMax * (1 - i / 5)).toStringAsFixed(0), style: const TextStyle(color: Color(0x88FFFFFF), fontSize: 8)); tp.layout(); tp.paint(cv, Offset(padL + gw + 5, y - 5));
+    // แกน Y ซ้าย = ช่องแรกที่เลือก, ขวา = ช่องที่สอง (ถ้ามี)
+    void yAxis(int ch, bool right) {
+      final col = _chanCol[ch], mx = cmax[ch]!;
+      for (int i = 0; i <= 5; i++) {
+        final y = padT + gh * i / 5;
+        tp.text = TextSpan(text: (mx * (1 - i / 5)).toStringAsFixed(0), style: TextStyle(color: col.withOpacity(0.8), fontSize: 8)); tp.layout();
+        tp.paint(cv, Offset(right ? padL + gw + 5 : padL - tp.width - 4, y - 5));
+      }
+      tp.text = TextSpan(text: _chanName[ch], style: TextStyle(color: col, fontSize: 9, fontFamily: kFont)); tp.layout();
+      tp.paint(cv, Offset(right ? padL + gw + 6 : 2, padT - 1));
     }
-    tp.text = const TextSpan(text: 'HP', style: TextStyle(color: Color(0xFF3CFF8A), fontSize: 9, fontFamily: kFont)); tp.layout(); tp.paint(cv, Offset(3, padT - 1));
-    tp.text = const TextSpan(text: 'N·m', style: TextStyle(color: Colors.white54, fontSize: 9, fontFamily: kFont)); tp.layout(); tp.paint(cv, Offset(padL + gw + 8, padT - 1));
+    if (chans.isNotEmpty) yAxis(chans[0], false);
+    if (chans.length > 1) yAxis(chans[1], true);
 
-    void curve(DynoRun r, List<double> val, double Function(double) ymap, Color col, double w) {
+    void curve(DynoRun r, int ch, Color col, double w) {
+      final arr = _chanArr(r, ch), mx = cmax[ch]!;
       final p = Paint()..color = col..strokeWidth = w..style = PaintingStyle.stroke..strokeJoin = StrokeJoin.round..strokeCap = StrokeCap.round;
       final path = Path(); bool st = false;
-      for (int i = 0; i < r.rpm.length; i++) { final x = xx(_ax(r, i)), y = ymap(val[i]); if (!st) { path.moveTo(x, y); st = true; } else path.lineTo(x, y); }
+      for (int i = 0; i < r.rpm.length && i < arr.length; i++) {
+        final val = arr[i]; if (!val.isFinite) { st = false; continue; }
+        final x = xx(_ax(r, i)), y = padT + gh * (1 - val / mx);
+        if (!st) { path.moveTo(x, y); st = true; } else path.lineTo(x, y);
+      }
       cv.drawPath(path, p);
     }
-    for (final r in runs) { final col = kRunColors[r.colorIdx % kRunColors.length]; curve(r, r.tq, yq, Colors.white.withOpacity(0.85), 1.6); curve(r, r.hp, yh, col, 2.6); }
+    final single = runs.length <= 1;
     for (final r in runs) {
-      final col = kRunColors[r.colorIdx % kRunColors.length];
-      int bi = 0; double bd = double.infinity;
-      for (int i = 0; i < r.rpm.length; i++) { final d = (r.rpm[i] - r.peakHpRpm).abs(); if (d < bd) { bd = d; bi = i; } }
-      cv.drawCircle(Offset(xx(_ax(r, bi)), yh(r.hp[bi])), 3, Paint()..color = col);
+      final runCol = kRunColors[r.colorIdx % kRunColors.length];
+      for (final ch in chans) {
+        final col = single ? _chanCol[ch] : runCol;
+        final w = ch == 0 ? 2.6 : (ch == 1 ? 1.9 : 1.5);
+        curve(r, ch, ch == 1 && single ? col.withOpacity(0.9) : col, w);
+      }
     }
-    if (rec) { tp.text = const TextSpan(text: '● REC', style: TextStyle(color: Color(0xFFFF4D4D), fontSize: 12, fontFamily: kFont)); tp.layout(); tp.paint(cv, Offset(padL + 6, padT + 4)); }
+    // จุดพีค HP (ถ้าเลือก HP)
+    if (chans.contains(0)) {
+      for (final r in runs) {
+        final col = single ? _chanCol[0] : kRunColors[r.colorIdx % kRunColors.length];
+        int bi = 0; double bd = double.infinity;
+        for (int i = 0; i < r.rpm.length; i++) { final d = (r.rpm[i] - r.peakHpRpm).abs(); if (d < bd) { bd = d; bi = i; } }
+        cv.drawCircle(Offset(xx(_ax(r, bi)), padT + gh * (1 - r.hp[bi] / cmax[0]!)), 3, Paint()..color = col);
+      }
+    }
+    // legend ช่องที่เลือก (มุมบนซ้าย)
+    double lx = padL + 8;
+    for (final ch in chans) {
+      tp.text = TextSpan(text: _chanName[ch], style: TextStyle(color: _chanCol[ch], fontSize: 9, fontFamily: kFont)); tp.layout();
+      tp.paint(cv, Offset(lx, padT + 3)); lx += tp.width + 10;
+    }
+    recMark();
   }
 
   @override
-  bool shouldRepaint(covariant _DynoPainter old) => old.runs != runs || old.axis != axis || old.rec != rec || old.recRpm != recRpm;
+  bool shouldRepaint(covariant _DynoPainter old) => old.runs != runs || old.axis != axis || old.chans != chans || old.rec != rec || old.recRpm != recRpm;
 }
