@@ -58,6 +58,8 @@ class _DynoScreenState extends State<DynoScreen> {
   bool _rec = false;
   double _lastPeakHp = 0, _lastPeakTq = 0; // พีคของรันล่าสุด (โชว์บนแดชบอร์ด)
   final List<List<double>> _buf = []; // [t,rpm,v,o2,tps,map,inj,ign,ect]
+  // บัฟเฟอร์เส้นสดระหว่าง REC (ให้เห็นกราฟก่อตัวแบบเรียลไทม์)
+  final List<double> _lt = [], _lrpm = [], _lspd = [], _lhp = [], _ltq = [], _lo2 = [], _ltps = [];
   int _t0 = 0;
   double _rpmPeak = 0, _kRoll = 0;
   final List<List<double>> _hist = [];
@@ -141,11 +143,16 @@ class _DynoScreenState extends State<DynoScreen> {
       if (_auto) {
         final hiThrottle = tps < 0 ? (dR > 180 && rpm > 2500) : (tps >= 65);
         final moving = c.demo ? true : (gpsOk && v > 5);     // เงื่อนไข GPS
-        if (hiThrottle && dR > 100 && rpm > 1800 && moving) { _rec = true; _buf..clear()..add(row()); _t0 = now; _rpmPeak = rpm; _status = '● กำลังจับรัน'; }
+        if (hiThrottle && dR > 100 && rpm > 1800 && moving) { _rec = true; _clearLive(); _buf..clear()..add(row()); _t0 = now; _rpmPeak = rpm; _status = '● กำลังจับรัน'; }
       }
     } else {
       _buf.add(row());
       if (rpm > _rpmPeak) _rpmPeak = rpm;
+      // เก็บจุดเส้นสด (เฉพาะช่วงกำลังเร่ง HP>0) ให้กราฟวิ่งทันที
+      if (_liveHp > 0 && rpm > 1500) {
+        _lt.add((now - _t0) / 1000.0); _lrpm.add(rpm); _lspd.add(v > 0 ? v.toDouble() : 0); _lhp.add(_liveHp); _ltq.add(_liveTq); _lo2.add(o2.toDouble()); _ltps.add(tps > 0 ? tps.toDouble() : 0);
+        if (_lrpm.length > 800) { for (final b in [_lt, _lrpm, _lspd, _lhp, _ltq, _lo2, _ltps]) b.removeAt(0); }
+      }
       if (_auto) {
         final lowThrottle = tps >= 0 && tps <= 12;
         final falling = rpm < _rpmPeak - 350 && dR < -80;
@@ -169,7 +176,7 @@ class _DynoScreenState extends State<DynoScreen> {
     else {
       final rpm = (c.ecuLive || c.demo) ? c.t.rpm : null;
       if (rpm == null) { setState(() => _status = 'ต้องมีค่ารอบก่อน'); return; }
-      _rec = true; _t0 = DateTime.now().millisecondsSinceEpoch; _rpmPeak = rpm; _buf.clear(); _status = '● กำลังจับรัน (MANUAL)';
+      _rec = true; _clearLive(); _t0 = DateTime.now().millisecondsSinceEpoch; _rpmPeak = rpm; _buf.clear(); _status = '● กำลังจับรัน (MANUAL)';
       setState(() {});
     }
   }
@@ -233,6 +240,17 @@ class _DynoScreenState extends State<DynoScreen> {
     double ph = 0, phr = 0, pt = 0, ptr = 0;
     for (int i = 0; i < R.length; i++) { if (H[i] > ph) { ph = H[i]; phr = R[i]; } if (Q[i] > pt) { pt = Q[i]; ptr = R[i]; } }
     return DynoRun(T, R, S, H, Q, O, TP, MP, IJ, IG, EC, ph, phr, pt, ptr, DateTime.now().millisecondsSinceEpoch);
+  }
+
+  void _clearLive() { for (final b in [_lt, _lrpm, _lspd, _lhp, _ltq, _lo2, _ltps]) b.clear(); }
+
+  // สร้างเส้นสด (ยังไม่สมูท) จากบัฟเฟอร์ ให้โชว์ตอน REC
+  DynoRun? _liveRun() {
+    if (!_rec || _lrpm.length < 3) return null;
+    double ph = 0, phr = 0, pt = 0, ptr = 0;
+    for (int i = 0; i < _lrpm.length; i++) { if (_lhp[i] > ph) { ph = _lhp[i]; phr = _lrpm[i]; } if (_ltq[i] > pt) { pt = _ltq[i]; ptr = _lrpm[i]; } }
+    final nan = List<double>.filled(_lrpm.length, double.nan);
+    return DynoRun(List.of(_lt), List.of(_lrpm), List.of(_lspd), List.of(_lhp), List.of(_ltq), List.of(_lo2), List.of(_ltps), nan, nan, nan, nan, ph, phr, pt, ptr, 0, colorIdx: 0);
   }
 
   List<DynoRun> get _shown => [for (final r in _runs) if (r.vis) r];
@@ -321,7 +339,7 @@ class _DynoScreenState extends State<DynoScreen> {
           // ---- กลาง: กราฟ + แกน + สรุป ----
           Expanded(child: Column(children: [
             Expanded(child: CustomPaint(size: Size.infinite, painter: _DynoPainter(
-              runs: shown, axis: axis, chans: _chans, rec: _rec, recRpm: _liveRpm,
+              runs: shown, liveRun: _liveRun(), axis: axis, chans: _chans, rec: _rec, recRpm: _liveRpm,
               emptyMsg: _runs.isEmpty && !_rec ? (connected ? (_auto ? 'AUTO: เหยียบคันเร่งสุดในเกียร์เดียว + มี GPS\nรอบขึ้น = เริ่มวัดเอง · ปล่อยคันเร่ง/เปลี่ยนเกียร์ = จบ' : 'MANUAL: กด START แล้วลากรอบ · กด STOP เพื่อจบ') : 'ยังไม่ได้เชื่อมต่อเกจ/กล่อง') : null,
             ))),
             Container(color: Colors.black, padding: const EdgeInsets.fromLTRB(6, 4, 6, 4),
@@ -478,7 +496,7 @@ class _DynoScreenState extends State<DynoScreen> {
             Icon(on ? Icons.visibility : Icons.visibility_off, size: 11, color: on ? col : Colors.white24),
           ]),
           const SizedBox(height: 2),
-          Text(val, style: TextStyle(fontFamily: kFont, fontSize: 18, color: on ? Colors.white : Colors.white54, height: 1.0)),
+          FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(val, maxLines: 1, style: TextStyle(fontFamily: kFont, fontSize: 18, color: on ? Colors.white : Colors.white54, height: 1.0))),
         ]),
       ),
     ));
@@ -506,7 +524,7 @@ class _DynoScreenState extends State<DynoScreen> {
             Icon(on ? Icons.visibility : Icons.visibility_off, size: 11, color: on ? pur : Colors.white24),
           ]),
           const SizedBox(height: 2),
-          Text(w, style: TextStyle(fontFamily: kFont, fontSize: 16, color: col, height: 1.0)),
+          FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(w, maxLines: 1, style: TextStyle(fontFamily: kFont, fontSize: 16, color: col, height: 1.0))),
         ]),
       ),
     ));
@@ -573,8 +591,8 @@ List<double> _chanArr(DynoRun r, int ch) => switch (ch) { 0 => r.hp, 1 => r.tq, 
 
 // ====== วาดกราฟไดโน่ พื้นดำ : เลือกได้หลายเส้น ======
 class _DynoPainter extends CustomPainter {
-  final List<DynoRun> runs; final DynoAxis axis; final List<int> chans; final bool rec; final double recRpm; final String? emptyMsg;
-  _DynoPainter({required this.runs, required this.axis, required this.chans, required this.rec, required this.recRpm, required this.emptyMsg});
+  final List<DynoRun> runs; final DynoRun? liveRun; final DynoAxis axis; final List<int> chans; final bool rec; final double recRpm; final String? emptyMsg;
+  _DynoPainter({required this.runs, required this.liveRun, required this.axis, required this.chans, required this.rec, required this.recRpm, required this.emptyMsg});
   double _ax(DynoRun r, int i) => switch (axis) { DynoAxis.rpm => r.rpm[i], DynoAxis.speed => r.spd[i], DynoAxis.time => r.t[i] };
 
   @override
@@ -590,18 +608,19 @@ class _DynoPainter extends CustomPainter {
     final tp = TextPainter(textDirection: TextDirection.ltr);
     void center(String t) { tp.text = TextSpan(text: t, style: const TextStyle(color: Colors.white38, fontSize: 13, height: 1.5)); tp.textAlign = TextAlign.center; tp.layout(maxWidth: gw); tp.paint(cv, Offset(padL + (gw - tp.width) / 2, padT + gh / 2 - tp.height / 2)); tp.textAlign = TextAlign.left; }
     void recMark() { if (rec) { tp.text = const TextSpan(text: '● REC', style: TextStyle(color: Color(0xFFFF4D4D), fontSize: 11, fontFamily: kFont)); tp.layout(); tp.paint(cv, Offset(padL + gw - tp.width - 6, padT + 3)); } }
-    if (runs.isEmpty) { if (emptyMsg != null) center(emptyMsg!); recMark(); return; }
+    final allR = [...runs, if (liveRun != null) liveRun!];
+    if (allR.isEmpty) { if (emptyMsg != null) center(emptyMsg!); recMark(); return; }
     if (chans.isEmpty) { center('แตะที่ค่าทางซ้าย เพื่อเลือกเส้นที่จะแสดง'); return; }
 
-    // ช่วงแกน X
+    // ช่วงแกน X (รวมเส้นสด)
     double xMin = double.infinity, xMax = -double.infinity;
-    for (final r in runs) { for (int i = 0; i < r.rpm.length; i++) { final x = _ax(r, i); if (x < xMin) xMin = x; if (x > xMax) xMax = x; } }
+    for (final r in allR) { for (int i = 0; i < r.rpm.length; i++) { final x = _ax(r, i); if (x < xMin) xMin = x; if (x > xMax) xMax = x; } }
     if (!xMin.isFinite || xMax - xMin < 1) { xMin = 0; xMax = axis == DynoAxis.rpm ? 10000 : 1; }
     double xx(double v) => padL + gw * (v - xMin) / (xMax - xMin);
 
-    // หาค่าสูงสุดของแต่ละช่อง (normalize แยกช่อง)
+    // หาค่าสูงสุดของแต่ละช่อง (normalize แยกช่อง, รวมเส้นสด)
     final cmax = <int, double>{};
-    for (final ch in chans) { double mx = 0; for (final r in runs) { for (final v in _chanArr(r, ch)) { if (v.isFinite && v > mx) mx = v; } } cmax[ch] = mx < 1e-6 ? 1 : mx * 1.15; }
+    for (final ch in chans) { double mx = 0; for (final r in allR) { for (final v in _chanArr(r, ch)) { if (v.isFinite && v > mx) mx = v; } } cmax[ch] = mx < 1e-6 ? 1 : mx * 1.15; }
 
     // ป้ายแกน X
     for (int i = 0; i <= 6; i++) {
@@ -634,13 +653,22 @@ class _DynoPainter extends CustomPainter {
       }
       cv.drawPath(path, p);
     }
-    final single = runs.length <= 1;
+    final single = allR.length <= 1;
     for (final r in runs) {
       final runCol = kRunColors[r.colorIdx % kRunColors.length];
       for (final ch in chans) {
         final col = single ? _chanCol[ch] : runCol;
         final w = ch == 0 ? 2.6 : (ch == 1 ? 1.9 : 1.5);
         curve(r, ch, ch == 1 && single ? col.withOpacity(0.9) : col, w);
+      }
+    }
+    // เส้นสด (REC) — วาดเด่นกว่า + หัวจุดที่ปลายล่าสุด
+    if (liveRun != null) {
+      final lr = liveRun!;
+      for (final ch in chans) { curve(lr, ch, _chanCol[ch], (ch == 0 ? 2.6 : 2.0) + 0.6); }
+      if (lr.rpm.isNotEmpty) {
+        final li = lr.rpm.length - 1;
+        for (final ch in chans) { final v = _chanArr(lr, ch)[li]; if (v.isFinite) cv.drawCircle(Offset(xx(_ax(lr, li)), padT + gh * (1 - v / cmax[ch]!)), 3.5, Paint()..color = _chanCol[ch]); }
       }
     }
     // จุดพีค HP (ถ้าเลือก HP)
@@ -662,5 +690,5 @@ class _DynoPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _DynoPainter old) => old.runs != runs || old.axis != axis || old.chans != chans || old.rec != rec || old.recRpm != recRpm;
+  bool shouldRepaint(covariant _DynoPainter old) => old.runs != runs || old.liveRun != liveRun || old.axis != axis || old.chans != chans || old.rec != rec || old.recRpm != recRpm;
 }
