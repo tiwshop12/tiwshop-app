@@ -455,6 +455,7 @@ class GaugeController extends ChangeNotifier {
   int? satUsed, satTotal; // จำนวนดาวเทียมที่ใช้คำนวณตำแหน่ง / จำนวนที่เห็นทั้งหมด (อ่านจริงจาก Android GNSS)
   int satMax = 0; // จำนวนมากสุดที่เครื่องนี้เคยจับได้
   double? gpsAccM, spdAccKmh; // ความแม่นยำตำแหน่ง (m) / ความเร็ว (km/h)
+  double gpsHz = 0;           // ความถี่ fix GPS จริง (Hz) ใช้โชว์คุณภาพสัญญาณในหน้า DYNO
   bool _gpsTrust = false;     // fix ปัจจุบันแม่นพอให้บันทึกค่าสูงสุดไหม (รัศมี ≤25 ม. และความเร็ว ±≤4 กม./ชม.)
   static const List<double> dragDist = [201, 402, 500, 1000];
   final List<DragRun> runs = List.generate(3, (_) => DragRun());
@@ -838,6 +839,7 @@ class GaugeController extends ChangeNotifier {
           }
         }
         final interval = _gPrevFixMs == 0 ? 1000 : (now - _gPrevFixMs).clamp(80, 1500).toInt();
+        if (_gPrevFixMs != 0) gpsHz = 1000.0 / (now - _gPrevFixMs).clamp(50, 5000);  // ความถี่ fix จริง (Hz)
         _gPrevFixMs = now;
         _gLastV = v;
         // ---- จอดนิ่งแต่ GPS ลอย (ในอาคาร/ใต้หลังคา สัญญาณสะท้อน) -> ต้องโชว์ 0 ----
