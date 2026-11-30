@@ -53,8 +53,10 @@ class _DynoScreenState extends State<DynoScreen> {
   // เส้นที่เลือกโชว์บนกราฟ : 0=HP 1=TORQUE 2=RPM 3=SPEED 4=TPS 5=AFR(O2)  (ค่าเริ่มต้น HP+Torque)
   List<int> _chans = [0, 1];
 
+  int _tab = 0;              // 0=แดชบอร์ด (ค่าสด) 1=กราฟ
   bool _auto = true;         // AUTO / MANUAL
   bool _rec = false;
+  double _lastPeakHp = 0, _lastPeakTq = 0; // พีคของรันล่าสุด (โชว์บนแดชบอร์ด)
   final List<List<double>> _buf = []; // [t,rpm,v,o2,tps,map,inj,ign,ect]
   int _t0 = 0;
   double _rpmPeak = 0, _kRoll = 0;
@@ -177,6 +179,7 @@ class _DynoScreenState extends State<DynoScreen> {
     final run = _compute();
     if (run != null) {
       run.colorIdx = _runs.length % kRunColors.length;
+      _lastPeakHp = run.peakHp; _lastPeakTq = run.peakTq;
       setState(() { _runs.insert(0, run); if (_runs.length > 6) _runs = _runs.sublist(0, 6); _status = 'จบรัน · ${run.peakHp.toStringAsFixed(1)} HP @ ${run.peakHpRpm.round()}'; });
       _persistRuns();
     } else {
@@ -271,7 +274,10 @@ class _DynoScreenState extends State<DynoScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 6),
           child: Row(children: [
             _topBtn(Icons.arrow_back, 'กลับ', th.c, () => Navigator.pop(context)),
-            const SizedBox(width: 6),
+            const SizedBox(width: 8),
+            // แท็บ แดชบอร์ด / กราฟ
+            _tabBtn('แดชบอร์ด', 0), const SizedBox(width: 4), _tabBtn('กราฟ', 1),
+            const SizedBox(width: 10),
             // AUTO / MANUAL
             GestureDetector(
               onTap: () { setState(() { _auto = !_auto; if (!_auto && _rec) {} _status = _auto ? 'โหมด AUTO' : 'โหมด MANUAL'; }); _persistCfg(); },
@@ -300,7 +306,7 @@ class _DynoScreenState extends State<DynoScreen> {
             _topBtn(Icons.ios_share, 'CSV', th.c, _exportCsv),
           ]),
         ),
-        Expanded(child: Row(children: [
+        Expanded(child: _tab == 0 ? _dashView(th) : Row(children: [
           // ---- ซ้าย: ค่าสด ----
           Container(width: 80, color: Colors.black, padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 6),
             child: ListView(children: [
@@ -352,6 +358,86 @@ class _DynoScreenState extends State<DynoScreen> {
         ])),
       ])),
     );
+  }
+
+  Widget _tabBtn(String label, int t) => GestureDetector(
+      onTap: () => setState(() => _tab = t),
+      child: Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        decoration: BoxDecoration(color: _tab == t ? Colors.white : Colors.white10, borderRadius: BorderRadius.circular(7)),
+        child: Text(label, style: TextStyle(fontFamily: kFont, fontSize: 11, color: _tab == t ? Colors.black : Colors.white60))));
+
+  // ======= หน้าแดชบอร์ด (ค่าสดแบบไดโน่แท่น) =======
+  Widget _dashView(AppTheme th) {
+    const redline = 13000.0;
+    final o = _liveO2; String afrW; Color afrC;
+    if (o < 0) { afrW = '--'; afrC = Colors.white38; }
+    else if (o >= 0.6) { afrW = 'หนา'; afrC = const Color(0xFFFF4D4D); }
+    else if (o >= 0.35) { afrW = 'พอดี'; afrC = const Color(0xFF3CFF8A); }
+    else { afrW = 'บาง'; afrC = const Color(0xFFFFB020); }
+    return Padding(padding: const EdgeInsets.all(8), child: Row(children: [
+      // POWER ใหญ่
+      Expanded(flex: 3, child: _tile(const Color(0xFF3CFF8A), Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        const Text('POWER  (HP)', style: TextStyle(fontFamily: kFont, fontSize: 13, color: Color(0xFF3CFF8A))),
+        const SizedBox(height: 4),
+        FittedBox(child: Text(_liveHp.toStringAsFixed(1), style: const TextStyle(fontFamily: kFont, fontSize: 86, color: Colors.white, height: 1.0))),
+        const SizedBox(height: 6),
+        Text('PEAK ${_lastPeakHp.toStringAsFixed(1)} HP', style: const TextStyle(fontFamily: kFont, fontSize: 13, color: Colors.white54)),
+        const SizedBox(height: 10),
+        _bar('RPM', _liveRpm, redline, const Color(0xFFFFB020)),
+        const SizedBox(height: 6),
+        _bar('TPS', _liveTps, 100, const Color(0xFFFF8A3A)),
+      ]))),
+      const SizedBox(width: 8),
+      // คอลัมน์ไทล์ขวา
+      Expanded(flex: 4, child: Column(children: [
+        Expanded(child: Row(children: [
+          Expanded(child: _tile(const Color(0xFFFFB020), _val('RPM', _liveRpm.round().toString(), const Color(0xFFFFB020), big: true))),
+          const SizedBox(width: 8),
+          Expanded(child: _tile(Colors.white, _val('TORQUE  (N·m)', _liveTq.toStringAsFixed(0), Colors.white, big: true, sub: 'PEAK ${_lastPeakTq.toStringAsFixed(0)}'))),
+        ])),
+        const SizedBox(height: 8),
+        Expanded(child: Row(children: [
+          Expanded(child: _tile(const Color(0xFF35C5FF), _val('SPEED  (กม./ชม.)', _liveSpd.round().toString(), const Color(0xFF35C5FF)))),
+          const SizedBox(width: 8),
+          Expanded(child: _tile(const Color(0xFFFF8A3A), _val('TPS  (%)', _liveTps.round().toString(), const Color(0xFFFF8A3A)))),
+          const SizedBox(width: 8),
+          Expanded(child: _tile(afrC, Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            const Text('AFR (O2)', style: TextStyle(fontFamily: kFont, fontSize: 11, color: Color(0xFFB98CFF))),
+            const SizedBox(height: 4),
+            Text(afrW, style: TextStyle(fontFamily: kFont, fontSize: 30, color: afrC, height: 1.0)),
+          ]))),
+        ])),
+        const SizedBox(height: 8),
+        // แถบสถานะ
+        Container(height: 34, alignment: Alignment.center,
+          decoration: BoxDecoration(color: _rec ? const Color(0x33FF4D4D) : Colors.white10, border: Border.all(color: _rec ? const Color(0xFFFF4D4D) : Colors.white24), borderRadius: BorderRadius.circular(8)),
+          child: Text(_rec ? '● กำลังวัด (REC)' : (_status.isNotEmpty ? _status : (_auto ? 'AUTO · เหยียบคันเร่งสุดเพื่อเริ่มวัด' : 'MANUAL · กด START')),
+              style: TextStyle(fontFamily: kFont, fontSize: 12, color: _rec ? const Color(0xFFFF4D4D) : Colors.white70))),
+      ])),
+    ]));
+  }
+
+  Widget _tile(Color col, Widget child) => Container(
+      padding: const EdgeInsets.all(8), alignment: Alignment.center,
+      decoration: BoxDecoration(color: Colors.white.withOpacity(0.04), border: Border.all(color: col.withOpacity(0.5), width: 1.2), borderRadius: BorderRadius.circular(10)),
+      child: child);
+
+  Widget _val(String label, String v, Color col, {bool big = false, String? sub}) => Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Text(label, style: TextStyle(fontFamily: kFont, fontSize: 11, color: col)),
+        const SizedBox(height: 3),
+        FittedBox(child: Text(v, style: TextStyle(fontFamily: kFont, fontSize: big ? 52 : 36, color: Colors.white, height: 1.0))),
+        if (sub != null) ...[const SizedBox(height: 3), Text(sub, style: const TextStyle(fontFamily: kFont, fontSize: 11, color: Colors.white54))],
+      ]);
+
+  Widget _bar(String label, double v, double max, Color col) {
+    final f = (v / max).clamp(0.0, 1.0);
+    return Row(children: [
+      SizedBox(width: 34, child: Text(label, style: TextStyle(fontFamily: kFont, fontSize: 9, color: col))),
+      Expanded(child: Container(height: 12, decoration: BoxDecoration(color: Colors.white10, borderRadius: BorderRadius.circular(6)),
+        child: FractionallySizedBox(alignment: Alignment.centerLeft, widthFactor: f, child: Container(decoration: BoxDecoration(color: col, borderRadius: BorderRadius.circular(6)))))),
+      const SizedBox(width: 6),
+      SizedBox(width: 42, child: Text(v.round().toString(), textAlign: TextAlign.right, style: const TextStyle(fontFamily: kFont, fontSize: 10, color: Colors.white))),
+    ]);
   }
 
   Widget _topBtn(IconData ic, String label, Color col, VoidCallback f) => GestureDetector(onTap: f,
