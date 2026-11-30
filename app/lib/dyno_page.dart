@@ -400,7 +400,7 @@ class _DynoPainter extends CustomPainter {
 
     if (run == null) {
       final tp = TextPainter(
-        text: TextSpan(text: recording ? 'กำลังลากรอบ…\nRPM ${liveRpm.round()}' : 'ยังไม่มีผล — กดเริ่มลากรอบ\nเปิดคันเร่งสุดในเกียร์เดียว', style: const TextStyle(color: Colors.white54, fontSize: 13), height: 1.4),
+        text: TextSpan(text: recording ? 'กำลังลากรอบ…\nRPM ${liveRpm.round()}' : 'ยังไม่มีผล — กดเริ่มลากรอบ\nเปิดคันเร่งสุดในเกียร์เดียว', style: const TextStyle(color: Colors.white54, fontSize: 13, height: 1.4)),
         textAlign: TextAlign.center, textDirection: TextDirection.ltr,
       )..layout(maxWidth: gw);
       tp.paint(cv, Offset(padL + (gw - tp.width) / 2, padT + gh / 2 - tp.height / 2));
