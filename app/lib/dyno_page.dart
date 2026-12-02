@@ -60,8 +60,10 @@ class _DynoScreenState extends State<DynoScreen> {
   final List<List<double>> _buf = []; // [t,rpm,v,o2,tps,map,inj,ign,ect]
   // บัฟเฟอร์เส้นสดระหว่าง REC (ให้เห็นกราฟก่อตัวแบบเรียลไทม์)
   final List<double> _lt = [], _lrpm = [], _lspd = [], _lhp = [], _ltq = [], _lo2 = [], _ltps = [];
+  List<List<double>> _lastRaw = []; // บัฟเฟอร์ดิบรันล่าสุด (ไว้ export CSV วิเคราะห์)
   int _t0 = 0;
   double _rpmPeak = 0, _kRoll = 0;
+  int _shiftCnt = 0;
   final List<List<double>> _hist = [];
   String _status = '';
 
@@ -143,10 +145,11 @@ class _DynoScreenState extends State<DynoScreen> {
       if (_auto) {
         final hiThrottle = tps < 0 ? (dR > 180 && rpm > 2500) : (tps >= 65);
         final moving = c.demo ? true : (gpsOk && v > 5);     // เงื่อนไข GPS
-        if (hiThrottle && dR > 100 && rpm > 1800 && moving) { _rec = true; _clearLive(); _buf..clear()..add(row()); _t0 = now; _rpmPeak = rpm; _status = '● กำลังจับรัน'; }
+        if (hiThrottle && dR > 100 && rpm > 1800 && moving) { _rec = true; _clearLive(); _shiftCnt = 0; _buf..clear()..add(row()); _t0 = now; _rpmPeak = rpm; _status = '● กำลังจับรัน'; }
       }
     } else {
-      _buf.add(row());
+      // ข้ามแพ็กเก็ตซ้ำ (ECU/GPS ส่งค่าเดิม) ไม่งั้นกราฟเป็นขั้นบันได
+      if (_buf.isEmpty || _buf.last[1] != rpm || _buf.last[2] != v) _buf.add(row());
       if (rpm > _rpmPeak) _rpmPeak = rpm;
       // เก็บจุดเส้นสด (เฉพาะช่วงกำลังเร่ง HP>0) ให้กราฟวิ่งทันที
       if (_liveHp > 0 && rpm > 1500) {
@@ -154,13 +157,13 @@ class _DynoScreenState extends State<DynoScreen> {
         if (_lrpm.length > 800) { for (final b in [_lt, _lrpm, _lspd, _lhp, _ltq, _lo2, _ltps]) b.removeAt(0); }
       }
       if (_auto) {
-        final lowThrottle = tps >= 0 && tps <= 12;
-        final falling = rpm < _rpmPeak - 350 && dR < -80;
+        final lowThrottle = tps >= 0 && tps <= 10;
+        final falling = rpm < _rpmPeak - 700 && dR < -200;   // ตกจริงๆ ถึงหยุด (กันหยุดก่อนเวลา)
         final gpsLost = !c.demo && !gpsOk;                   // GPS หลุด
-        // เปลี่ยนเกียร์: อัตราส่วน ความเร็ว/รอบ กระโดดจากที่คาลิเบรตไว้
+        // เปลี่ยนเกียร์: อัตราส่วน ความเร็ว/รอบ กระโดดแรง (เกณฑ์สูงขึ้น กัน GPS แกว่ง)
         bool shift = false;
-        if (_kRoll > 0 && v > 8 && rpm > 1500) { final ir = (v / 3.6) / rpm; if ((ir - _kRoll).abs() / _kRoll > 0.22) shift = true; }
-        final tooLong = (now - _t0) > 15000;
+        if (_kRoll > 0 && v > 15 && rpm > 2000) { final ir = (v / 3.6) / rpm; if ((ir - _kRoll).abs() / _kRoll > 0.35) { _shiftCnt++; } else { _shiftCnt = 0; } if (_shiftCnt >= 4) shift = true; }
+        final tooLong = (now - _t0) > 20000;
         if (lowThrottle || falling || gpsLost || shift || tooLong) {
           _finish(reason: gpsLost ? 'GPS หลุด' : (shift ? 'เปลี่ยนเกียร์' : null));
         }
@@ -176,7 +179,7 @@ class _DynoScreenState extends State<DynoScreen> {
     else {
       final rpm = (c.ecuLive || c.demo) ? c.t.rpm : null;
       if (rpm == null) { setState(() => _status = 'ต้องมีค่ารอบก่อน'); return; }
-      _rec = true; _clearLive(); _t0 = DateTime.now().millisecondsSinceEpoch; _rpmPeak = rpm; _buf.clear(); _status = '● กำลังจับรัน (MANUAL)';
+      _rec = true; _clearLive(); _shiftCnt = 0; _t0 = DateTime.now().millisecondsSinceEpoch; _rpmPeak = rpm; _buf.clear(); _status = '● กำลังจับรัน (MANUAL)';
       setState(() {});
     }
   }
@@ -192,6 +195,7 @@ class _DynoScreenState extends State<DynoScreen> {
     } else {
       setState(() => _status = reason != null ? 'ยกเลิก ($reason)' : 'รันไม่สมบูรณ์ (ต้องมี GPS + ลากเกียร์เดียวรอบขึ้นต่อเนื่อง)');
     }
+    _lastRaw = _buf.map((e) => List<double>.of(e)).toList();   // เก็บดิบไว้ export
     _buf.clear();
   }
 
@@ -209,37 +213,67 @@ class _DynoScreenState extends State<DynoScreen> {
     final n = _buf.length;
     final tm = [for (final s in _buf) s[0]];
     final rp = [for (final s in _buf) s[1]];
-    final rs = List<double>.filled(n, 0);
-    for (int i = 0; i < n; i++) { double sum = 0; int cnt = 0; for (int j = i - 3; j <= i + 3; j++) if (j >= 0 && j < n) { sum += rp[j]; cnt++; } rs[i] = sum / cnt; }
-    int bs = 0, bl = 0, cs = 0, cl = 0;
-    for (int i = 1; i < n; i++) { if (rs[i] > rs[i - 1] - 20) { if (cl == 0) cs = i - 1; cl++; if (cl > bl) { bl = cl; bs = cs; } } else cl = 0; }
-    final i0 = bs, i1 = (bs + bl).clamp(0, n - 1);
-    if (i1 - i0 < 12 || rs[i1] - rs[i0] < 1000) return null;
 
-    final pts = <List<double>>[]; // [t,rpm,spd,hp,tq,o2,tps,map,inj,ign,ect]
-    final tStart = tm[i0];
-    for (int i = i0; i <= i1; i++) {
-      double sx = 0, sy = 0, sxx = 0, sxy = 0; int m = 0;
-      for (int j = i - 6; j <= i + 6; j++) { if (j < i0 || j > i1) continue; final x = tm[j] - tm[i], y = rs[j]; sx += x; sy += y; sxx += x * x; sxy += x * y; m++; }
-      final den = m * sxx - sx * sx; if (m < 4 || den.abs() < 1e-6) continue;
-      final dRpm = (m * sxy - sx * sy) / den; if (dRpm <= 5) continue;
-      final rpm = rs[i], vel = kScale * rpm, a = kScale * dRpm; if (vel < 2) continue;
-      final f = _weight * a + 0.5 * rho * _kCda * vel * vel + _kCrr * _weight * g;
-      final pCrank = (f * vel) / (1 - _kLoss);
-      final hp = pCrank / 745.7 * _cal; if (hp <= 0 || hp > 500) continue;
-      final b = _buf[i];
-      pts.add([tm[i] - tStart, rpm, vel * 3.6, hp, pCrank / (rpm * 0.10472) * _cal, b[3], b[4], b[5], b[6], b[7], b[8]]);
+    // moving average ตามจำนวนจุด
+    List<double> mav(List<double> a, int h) { final r = List<double>.filled(a.length, 0); for (int i = 0; i < a.length; i++) { double s = 0; int c = 0; for (int j = i - h; j <= i + h; j++) if (j >= 0 && j < a.length) { s += a[j]; c++; } r[i] = s / c; } return r; }
+    // interp เชิงเส้น (xs เรียงจากน้อยไปมาก ช่วง lo..hi)
+    double interp(double x, List<double> xs, List<double> ys, int lo, int hi) {
+      if (x <= xs[lo]) return ys[lo]; if (x >= xs[hi]) return ys[hi];
+      for (int k = lo; k < hi; k++) { if (x >= xs[k] && x <= xs[k + 1]) { final dx = xs[k + 1] - xs[k]; return dx.abs() < 1e-9 ? ys[k] : ys[k] + (ys[k + 1] - ys[k]) * (x - xs[k]) / dx; } }
+      return ys[hi];
     }
-    if (pts.length < 10) return null;
-    List<double> col(int idx) => [for (final p in pts) p[idx]];
-    List<double> sm(List<double> a) { final r = List<double>.filled(a.length, 0); for (int i = 0; i < a.length; i++) { double s = 0; int cc = 0; for (int j = i - 2; j <= i + 2; j++) if (j >= 0 && j < a.length) { s += a[j]; cc++; } r[i] = s / cc; } return r; }
-    final hpS = sm(col(3)), tqS = sm(col(4));
-    List<double> ds(List<double> a) { if (a.length <= 110) return a; final r = <double>[]; final step = a.length / 110.0; for (double x = 0; x < a.length; x += step) r.add(a[x.floor()]); return r; }
-    final T = ds(col(0)), R = ds(col(1)), S = ds(col(2)), H = ds(hpS), Q = ds(tqS), O = ds(col(5));
-    final TP = ds(col(6)), MP = ds(col(7)), IJ = ds(col(8)), IG = ds(col(9)), EC = ds(col(10));
+
+    // 1) หา "ช่วงลากรอบ" = รอบขึ้นต่อเนื่องยาวสุด (จากรอบที่สมูทแล้ว)
+    final rs0 = mav(rp, 3);
+    int bs = 0, bl = 0, cs = 0, cl = 0;
+    for (int i = 1; i < n; i++) { if (rs0[i] > rs0[i - 1] - 30) { if (cl == 0) cs = i - 1; cl++; if (cl > bl) { bl = cl; bs = cs; } } else cl = 0; }
+    final i0 = bs, i1 = (bs + bl).clamp(0, n - 1);
+    if (i1 - i0 < 10 || rs0[i1] - rs0[i0] < 800 || tm[i1] - tm[i0] < 1.0) return null;
+
+    // 2) resample เป็นกริดเวลาเท่าๆ กัน 20Hz (กันข้อมูลมาไม่สม่ำเสมอ/เป็นสเต็ป)
+    const dt = 0.05; final dur = tm[i1] - tm[i0]; final steps = (dur / dt).floor() + 1;
+    List<double> colRaw(int idx) => [for (final s in _buf) s[idx]];
+    final vp = colRaw(2), o2p = colRaw(3), tpsp = colRaw(4), mapp = colRaw(5), injp = colRaw(6), ignp = colRaw(7), ectp = colRaw(8);
+    final gT = <double>[], gR = <double>[], gV = <double>[], gO = <double>[], gTp = <double>[], gMp = <double>[], gIj = <double>[], gIg = <double>[], gEc = <double>[];
+    for (int s = 0; s < steps; s++) {
+      final t = tm[i0] + s * dt;
+      gT.add(s * dt); gR.add(interp(t, tm, rp, i0, i1)); gV.add(interp(t, tm, vp, i0, i1));
+      gO.add(interp(t, tm, o2p, i0, i1)); gTp.add(interp(t, tm, tpsp, i0, i1)); gMp.add(interp(t, tm, mapp, i0, i1));
+      gIj.add(interp(t, tm, injp, i0, i1)); gIg.add(interp(t, tm, ignp, i0, i1)); gEc.add(interp(t, tm, ectp, i0, i1));
+    }
+    // 3) สมูทรอบบนกริด แล้วค่อยหาความเร่ง (สำคัญ: ดิฟหลังสมูทเท่านั้น ไม่งั้นค่าพุ่งมั่ว)
+    final gRs = mav(gR, 5);                    // ±0.25s
+    final vPhys = [for (final r in gRs) kScale * r];   // m/s (ความเร็วจากรอบ×สเกล GPS)
+    final aRaw = List<double>.filled(gRs.length, 0);
+    for (int i = 0; i < gRs.length; i++) { final a = (i - 1).clamp(0, gRs.length - 1), b = (i + 1).clamp(0, gRs.length - 1); final dtt = gT[b] - gT[a]; aRaw[i] = dtt > 1e-6 ? (vPhys[b] - vPhys[a]) / dtt : 0; }
+    final aS = mav(aRaw, 8);                   // ±0.4s
+
+    final pts = <List<double>>[]; // [rpm,hp,tq,spd,t,o2,tps,map,inj,ign,ect]
+    for (int i = 0; i < gRs.length; i++) {
+      final rpm = gRs[i], vel = vPhys[i], a = aS[i];
+      if (vel < 2 || a <= 0) continue;
+      final f = _weight * a + 0.5 * rho * _kCda * vel * vel + _kCrr * _weight * g;
+      final pc = (f * vel) / (1 - _kLoss);
+      final hp = pc / 745.7 * _cal; if (hp <= 0 || hp > 500) continue;
+      pts.add([rpm, hp, pc / (rpm * 0.10472) * _cal, vel * 3.6, gT[i], gO[i], gTp[i], gMp[i], gIj[i], gIg[i], gEc[i]]);
+    }
+    if (pts.length < 8) return null;
+
+    // 4) รวมเป็นช่วงรอบละ 250 รอบ -> เฉลี่ย (ตัด noise)
+    const bw = 250.0; double rMin = pts.first[0], rMax = pts.first[0];
+    for (final p in pts) { if (p[0] < rMin) rMin = p[0]; if (p[0] > rMax) rMax = p[0]; }
+    final nb = ((rMax - rMin) / bw).floor() + 1;
+    final acc = List.generate(nb, (_) => List<double>.filled(11, 0)); final cnt = List<int>.filled(nb, 0);
+    for (final p in pts) { final b = ((p[0] - rMin) / bw).floor().clamp(0, nb - 1); for (int k = 0; k < 11; k++) acc[b][k] += p[k]; cnt[b]++; }
+    final R = <double>[], H = <double>[], Q = <double>[], S = <double>[], T = <double>[], O = <double>[], TP = <double>[], MP = <double>[], IJ = <double>[], IG = <double>[], EC = <double>[];
+    for (int b = 0; b < nb; b++) { if (cnt[b] == 0) continue; final c = cnt[b].toDouble();
+      R.add(acc[b][0] / c); H.add(acc[b][1] / c); Q.add(acc[b][2] / c); S.add(acc[b][3] / c); T.add(acc[b][4] / c);
+      O.add(acc[b][5] / c); TP.add(acc[b][6] / c); MP.add(acc[b][7] / c); IJ.add(acc[b][8] / c); IG.add(acc[b][9] / c); EC.add(acc[b][10] / c); }
+    if (R.length < 4) return null;
+    final Hs = mav(H, 1), Qs = mav(Q, 1);   // สมูทเบาๆ อีกชั้น
     double ph = 0, phr = 0, pt = 0, ptr = 0;
-    for (int i = 0; i < R.length; i++) { if (H[i] > ph) { ph = H[i]; phr = R[i]; } if (Q[i] > pt) { pt = Q[i]; ptr = R[i]; } }
-    return DynoRun(T, R, S, H, Q, O, TP, MP, IJ, IG, EC, ph, phr, pt, ptr, DateTime.now().millisecondsSinceEpoch);
+    for (int i = 0; i < R.length; i++) { if (Hs[i] > ph) { ph = Hs[i]; phr = R[i]; } if (Qs[i] > pt) { pt = Qs[i]; ptr = R[i]; } }
+    return DynoRun(T, R, S, Hs, Qs, O, TP, MP, IJ, IG, EC, ph, phr, pt, ptr, DateTime.now().millisecondsSinceEpoch);
   }
 
   void _clearLive() { for (final b in [_lt, _lrpm, _lspd, _lhp, _ltq, _lo2, _ltps]) b.clear(); }
@@ -261,16 +295,27 @@ class _DynoScreenState extends State<DynoScreen> {
   }
 
   Future<void> _exportCsv() async {
-    final shown = _shown;
-    if (shown.isEmpty) { setState(() => _status = 'ไม่มีรันให้ส่งออก'); return; }
-    final r = shown.first;
-    final sb = StringBuffer()..writeln('time_s,rpm,tps,map,inj,ign,ect,speed_kmh,hp,torque_nm,o2_v');
+    final sb = StringBuffer();
     String f(double v) => v.isFinite ? v.toStringAsFixed(2) : '';
-    for (int i = 0; i < r.rpm.length; i++) {
-      sb.writeln('${f(r.t[i])},${r.rpm[i].round()},${f(r.tps[i])},${f(r.mapk[i])},${f(r.inj[i])},${f(r.ign[i])},${f(r.ect[i])},${f(r.spd[i])},${f(r.hp[i])},${f(r.tq[i])},${f(r.o2[i])}');
+    if (_lastRaw.isNotEmpty) {
+      // ข้อมูลดิบทุกจุด (ไว้วิเคราะห์/ดีบั๊ก) : [t,rpm,gps_speed,o2,tps,map,inj,ign,ect]
+      sb.writeln('# RAW LOG');
+      sb.writeln('time_s,rpm,gps_speed_kmh,o2_v,tps,map,inj,ign,ect');
+      for (final s in _lastRaw) { sb.writeln('${f(s[0])},${s[1].round()},${f(s[2])},${f(s[3])},${f(s[4])},${f(s[5])},${f(s[6])},${f(s[7])},${f(s[8])}'); }
+      sb.writeln();
     }
+    final shown = _shown;
+    if (shown.isNotEmpty) {
+      final r = shown.first;
+      sb.writeln('# PROCESSED CURVE (RUN)');
+      sb.writeln('time_s,rpm,tps,map,inj,ign,ect,speed_kmh,hp,torque_nm,o2_v');
+      for (int i = 0; i < r.rpm.length; i++) {
+        sb.writeln('${f(r.t[i])},${r.rpm[i].round()},${f(r.tps[i])},${f(r.mapk[i])},${f(r.inj[i])},${f(r.ign[i])},${f(r.ect[i])},${f(r.spd[i])},${f(r.hp[i])},${f(r.tq[i])},${f(r.o2[i])}');
+      }
+    }
+    if (sb.isEmpty) { setState(() => _status = 'ยังไม่มีข้อมูลให้ส่งออก (ลากรอบ 1 ครั้งก่อน)'); return; }
     try {
-      final name = 'dyno_run_${DateTime.fromMillisecondsSinceEpoch(r.ms).toIso8601String().substring(0, 16).replaceAll(RegExp(r"[:T]"), "-")}.csv';
+      final name = 'dyno_log_${DateTime.now().toIso8601String().substring(0, 16).replaceAll(RegExp(r"[:T]"), "-")}.csv';
       final path = await FilePicker.platform.saveFile(dialogTitle: 'บันทึก CSV', fileName: name, bytes: Uint8List.fromList(utf8.encode(sb.toString())));
       setState(() => _status = path != null ? 'ส่งออก CSV แล้ว' : 'ยกเลิกส่งออก');
     } catch (e) {
