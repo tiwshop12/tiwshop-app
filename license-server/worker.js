@@ -8,7 +8,7 @@ const KIND_SEC = { '1d': 86400, '3d': 259200, '7d': 604800, '15d': 1296000, '30d
 const KIND_NAME = { '1d': '1 วัน', '3d': '3 วัน', '7d': '7 วัน', '15d': '15 วัน', '30d': '30 วัน', '1y': '1 ปี', 'perm': 'ถาวร' };
 
 // ราคาแพ็กเกจ (บาท) — แก้ได้ตามต้องการ
-const PRICE_THB = { '1d': 10, '3d': 27, '7d': 56, '15d': 105, '30d': 180, '1y': 1095, 'perm': 4500 };
+const PRICE_THB = { '1d': 10, '3d': 29, '7d': 65, '15d': 129, '30d': 229, '1y': 2499, 'perm': 4500 };
 
 const now = () => Math.floor(Date.now() / 1000);
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'GET,POST,OPTIONS' } });
@@ -697,7 +697,7 @@ var PKGS=[
  {k:'1y',ic:'⭐',nm:'แพ็กเกจ 1 ปี',dur:'ใช้งาน 365 วัน',hot:false},
  {k:'perm',ic:'♾️',nm:'แพ็กเกจถาวร',dur:'ใช้งานตลอดชีพ',hot:false}
 ];
-var PRICE={'1d':10,'3d':27,'7d':56,'15d':105,'30d':180,'1y':1095,'perm':4500};
+var PRICE={'1d':10,'3d':29,'7d':65,'15d':129,'30d':229,'1y':2499,'perm':4500};
 function el(id){return document.getElementById(id);}
 function show(id){var a=document.querySelectorAll('.screen');for(var i=0;i<a.length;i++)a[i].classList.remove('on');el(id).classList.add('on');window.scrollTo(0,0);}
 function go(tab){var a=document.querySelectorAll('.sec');for(var i=0;i<a.length;i++)a[i].classList.remove('on');el(tab).classList.add('on');el('t-home').classList.toggle('act',tab==='home');el('t-pkg').classList.toggle('act',tab==='pkg');document.querySelector('.body').scrollTop=0;}
