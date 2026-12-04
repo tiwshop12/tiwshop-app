@@ -24,6 +24,7 @@ import 'web_glue_stub.dart' if (dart.library.js_interop) 'web_glue.dart';
 
 part 'flash_page.dart';
 part 'dyno_page.dart';
+part 'license.dart';
 
 // ---------- BLE UUIDs (ต้องตรงกับ BleGauge.h) ----------
 final Guid kSvc = Guid('7a0f0001-5a41-5201-9c11-2a52a1c0de01');
@@ -1745,7 +1746,7 @@ class MfbProApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         title: 'TIWSHOP',
         theme: ThemeData.dark().copyWith(scaffoldBackgroundColor: Colors.black),
-        home: const SplashPage(),
+        home: const LicenseGate(child: SplashPage()),
         builder: kIsWeb ? (ctx, child) => _WebRotate(child: child ?? const SizedBox()) : null,
       );
 }
