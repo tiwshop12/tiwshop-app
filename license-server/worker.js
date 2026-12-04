@@ -92,6 +92,8 @@ export default {
 
       // ================= เว็บลูกค้า (พอร์ทัล) =================
       if (p === '/' || p === '/app' || p === '/app/') return new Response(PORTAL_HTML, { headers: { 'content-type': 'text/html; charset=utf-8' } });
+      // ดาวน์โหลด APK ล่าสุดตรงๆ (ไม่ต้องเข้า GitHub)
+      if (p === '/download' || p === '/app.apk') return Response.redirect('https://github.com/tiwshop12/tiwshop-app/releases/latest/download/TIWSHOP.apk', 302);
 
       // ---------- Google OAuth ----------
       if (p === '/auth/google') {
@@ -706,7 +708,7 @@ function show(id){var a=document.querySelectorAll('.screen');for(var i=0;i<a.len
 function go(tab){var a=document.querySelectorAll('.sec');for(var i=0;i<a.length;i++)a[i].classList.remove('on');el(tab).classList.add('on');el('t-home').classList.toggle('act',tab==='home');el('t-pkg').classList.toggle('act',tab==='pkg');document.querySelector('.body').scrollTop=0;}
 function goGoogle(){ if(ME&&ME.hasGoogle===false){ el('lgnote').innerHTML='ยังไม่ได้ตั้งค่า Google OAuth ที่เซิร์ฟเวอร์<br>ติดต่อร้าน: ช่างทิวเมืองเลย 081-012-4526'; return;} location.href='/auth/google'; }
 function logout(){ location.href='/auth/logout'; }
-function dl(){ location.href='https://github.com/tiwshop12/tiwshop-app/releases/latest'; }
+function dl(){ location.href='/download'; }
 function fmtDate(e){if(!e)return'—';var d=new Date(e*1000);return d.toLocaleDateString('th-TH',{day:'2-digit',month:'short',year:'numeric'});}
 function selPay(m){PAY=m;el('pm-qr').classList.toggle('sel',m==='qr');el('pm-card').classList.toggle('sel',m==='card');}
 
