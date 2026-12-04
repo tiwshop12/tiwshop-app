@@ -49,10 +49,22 @@ jobs:
           URL=$(grep -oE 'https://[a-zA-Z0-9._-]+workers\.dev' deploy.log | head -1)
           echo "WORKER_URL=$URL" >> "$GITHUB_ENV"
 
-      - name: Set secrets (รหัสผ่านแอดมิน + กุญแจเซ็น)
+      - name: Set secrets (แอดมิน + กุญแจเซ็น + พร้อมเพย์ + Google/EasySlip)
+        env:
+          ADMIN_PASS: ${{ secrets.ADMIN_PASS }}
+          GCID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GCSEC: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          EASYSLIP: ${{ secrets.EASYSLIP_TOKEN }}
         run: |
-          printf '%s' "${{ secrets.ADMIN_PASS }}" | wrangler secret put ADMIN_PASS
-          openssl rand -hex 32 | wrangler secret put SIGN_SECRET
+          printf '%s' "$ADMIN_PASS" | wrangler secret put ADMIN_PASS
+          # SIGN_SECRET คงที่ (derive จาก ADMIN_PASS) — ไม่สุ่มใหม่ทุก deploy จะได้ไม่หลุด session
+          printf '%s' "${ADMIN_PASS}:tiwsign_v1" | sha256sum | cut -d' ' -f1 | tr -d '\n' | wrangler secret put SIGN_SECRET
+          # เบอร์พร้อมเพย์ของร้าน (สร้าง QR)
+          printf '%s' "0810124526" | wrangler secret put PROMPTPAY_ID
+          # ตัวเลือก: ใส่เมื่อมี GitHub Secret เท่านั้น
+          if [ -n "$GCID" ]; then printf '%s' "$GCID" | wrangler secret put GOOGLE_CLIENT_ID; else echo "skip GOOGLE_CLIENT_ID"; fi
+          if [ -n "$GCSEC" ]; then printf '%s' "$GCSEC" | wrangler secret put GOOGLE_CLIENT_SECRET; else echo "skip GOOGLE_CLIENT_SECRET"; fi
+          if [ -n "$EASYSLIP" ]; then printf '%s' "$EASYSLIP" | wrangler secret put EASYSLIP_TOKEN; else echo "skip EASYSLIP_TOKEN"; fi
 
       - name: แสดง URL
         run: |
