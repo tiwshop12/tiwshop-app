@@ -1,7 +1,7 @@
 name: gauge   # ต้องตรงกับ --project-name ใน build-apk.yml (แพ็กเกจ Android = com.ftp.gauge)
 description: TIWSHOP smart gauge app (BLE client for the TIWSHOP SMART GAUGE ESP32 K-Line gauge)
 publish_to: none
-version: 1.20.3+62   # สายจูน: อ่านตาราง O2 โชว์ AFR/O2/STFT + แก้อุณหภูมิน้ำ Shindengen (route เป็นน้ำ) ให้ค่าขึ้นครบเหมือนเกจ
+version: 1.21.0+63   # เพิ่มจูน Click125 KZRN-C01 (Shindengen 384K ecm 0101BD0D01) + xdf เข้าคลังจูน
 
 environment:
   sdk: ">=3.3.0 <4.0.0"
