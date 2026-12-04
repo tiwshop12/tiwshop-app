@@ -107,17 +107,6 @@ export default {
       // ดาวน์โหลด APK ล่าสุดตรงๆ (ไม่ต้องเข้า GitHub)
       if (p === '/download' || p === '/app.apk') return Response.redirect('https://github.com/tiwshop12/tiwshop-app/releases/latest/download/TIWSHOP.apk', 302);
 
-      // ทดสอบแจ้งเตือน Telegram (ใส่ ?key=ADMIN_PASS) — ไว้ดีบั๊ก
-      if (p === '/api/tgtest') {
-        if ((url.searchParams.get('key') || '') !== env.ADMIN_PASS) return J({ ok: false, err: 'bad key (ใส่ ?key=รหัสแอดมิน)' }, 401);
-        const has = { token: !!env.TELEGRAM_BOT_TOKEN, chat: !!env.TELEGRAM_CHAT_ID, ntfy: !!env.NTFY_TOPIC };
-        let tg = 'ไม่ได้ตั้ง token/chat';
-        if (env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID) {
-          tg = await fetch('https://api.telegram.org/bot' + env.TELEGRAM_BOT_TOKEN + '/sendMessage', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text: '🔔 ทดสอบแจ้งเตือน TIWSHOP สำเร็จ!' }) }).then(r => r.json()).catch(e => ({ ok: false, err: '' + e }));
-        }
-        return J({ ok: true, has, telegram: tg });
-      }
-
       // ---------- Google OAuth ----------
       if (p === '/auth/google') {
         const redir = url.origin + '/auth/callback';
