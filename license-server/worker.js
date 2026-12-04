@@ -400,7 +400,7 @@ dialog .hint{color:var(--mut);font-size:12.5px;margin-bottom:14px}
 <h3>ออกรหัสใหม่</h3><div class="hint">เลือกอายุการใช้งาน แล้วกดออกรหัส</div>
 <div class="row">
  <select id="gKind">
-  <option value="1d">1 วัน</option><option value="3d">3 วัน</option><option value="7d">7 วัน</option>
+  <option value="1d">1 วัน</option><option value="7d">7 วัน</option>
   <option value="15d">15 วัน</option><option value="30d" selected>30 วัน</option><option value="90d">90 วัน</option><option value="180d">6 เดือน</option><option value="1y">1 ปี</option><option value="perm">ถาวร</option>
  </select>
  <input id="gCount" type="number" value="1" min="1" max="100" placeholder="จำนวน">
@@ -691,6 +691,7 @@ input:focus{border-color:var(--grn);box-shadow:0 0 0 3px rgba(60,255,138,.14)}
 <script>
 var ME=null, ORDER=null, POLL=null, PAY='qr';
 var PKGS=[
+ {k:'1d',ic:'⏱️',nm:'แพ็ก 1 วัน',dur:'ใช้งาน 1 วัน',hot:false},
  {k:'7d',ic:'🔔',nm:'แพ็กทดลองใช้',dur:'ใช้งาน 7 วัน',hot:false},
  {k:'15d',ic:'👛',nm:'แพ็กเกจ 15 วัน',dur:'ใช้งาน 15 วัน',hot:false},
  {k:'30d',ic:'🗓️',nm:'แพ็กเกจ 30 วัน',dur:'ใช้งาน 30 วัน',hot:false},
@@ -699,7 +700,7 @@ var PKGS=[
  {k:'1y',ic:'⭐',nm:'แพ็กเกจ 1 ปี',dur:'ใช้งาน 365 วัน',hot:false},
  {k:'perm',ic:'♾️',nm:'แพ็กเกจถาวร',dur:'ใช้งานตลอดชีพ',hot:false}
 ];
-var PRICE={'1d':35,'3d':45,'7d':69,'15d':139,'30d':259,'90d':699,'180d':1299,'1y':2499,'perm':4500};
+var PRICE={'1d':35,'7d':69,'15d':139,'30d':259,'90d':699,'180d':1299,'1y':2499,'perm':4500};
 function el(id){return document.getElementById(id);}
 function show(id){var a=document.querySelectorAll('.screen');for(var i=0;i<a.length;i++)a[i].classList.remove('on');el(id).classList.add('on');window.scrollTo(0,0);}
 function go(tab){var a=document.querySelectorAll('.sec');for(var i=0;i<a.length;i++)a[i].classList.remove('on');el(tab).classList.add('on');el('t-home').classList.toggle('act',tab==='home');el('t-pkg').classList.toggle('act',tab==='pkg');document.querySelector('.body').scrollTop=0;}
