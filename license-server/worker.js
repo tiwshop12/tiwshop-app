@@ -4,11 +4,11 @@
 // ต้องตั้ง: D1 binding ชื่อ DB, secret ADMIN_PASS, secret SIGN_SECRET
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // ตัด 0 O 1 I ออกกันสับสน
-const KIND_SEC = { '1d': 86400, '3d': 259200, '7d': 604800, '15d': 1296000, '30d': 2592000, '90d': 7776000, '180d': 15552000, '1y': 31536000, 'perm': 0 };
-const KIND_NAME = { '1d': '1 วัน', '3d': '3 วัน', '7d': '7 วัน', '15d': '15 วัน', '30d': '30 วัน', '90d': '90 วัน', '180d': '6 เดือน', '1y': '1 ปี', 'perm': 'ถาวร' };
+const KIND_SEC = { '1d': 86400, '7d': 604800, '15d': 1296000, '30d': 2592000, '90d': 7776000, '180d': 15552000, '1y': 31536000, 'perm': 0 };
+const KIND_NAME = { '1d': '1 วัน', '7d': '7 วัน', '15d': '15 วัน', '30d': '30 วัน', '90d': '90 วัน', '180d': '6 เดือน', '1y': '1 ปี', 'perm': 'ถาวร' };
 
 // ราคาแพ็กเกจ (บาท) — แก้ได้ตามต้องการ
-const PRICE_THB = { '1d': 35, '3d': 45, '7d': 69, '15d': 139, '30d': 259, '90d': 699, '180d': 1299, '1y': 2499, 'perm': 4500 };
+const PRICE_THB = { '1d': 35, '7d': 69, '15d': 139, '30d': 259, '90d': 699, '180d': 1299, '1y': 2499, 'perm': 4500 };
 
 const now = () => Math.floor(Date.now() / 1000);
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'GET,POST,OPTIONS' } });
