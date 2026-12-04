@@ -4,11 +4,11 @@
 // ต้องตั้ง: D1 binding ชื่อ DB, secret ADMIN_PASS, secret SIGN_SECRET
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // ตัด 0 O 1 I ออกกันสับสน
-const KIND_SEC = { '1d': 86400, '3d': 259200, '7d': 604800, '15d': 1296000, '30d': 2592000, '1y': 31536000, 'perm': 0 };
-const KIND_NAME = { '1d': '1 วัน', '3d': '3 วัน', '7d': '7 วัน', '15d': '15 วัน', '30d': '30 วัน', '1y': '1 ปี', 'perm': 'ถาวร' };
+const KIND_SEC = { '1d': 86400, '3d': 259200, '7d': 604800, '15d': 1296000, '30d': 2592000, '90d': 7776000, '180d': 15552000, '1y': 31536000, 'perm': 0 };
+const KIND_NAME = { '1d': '1 วัน', '3d': '3 วัน', '7d': '7 วัน', '15d': '15 วัน', '30d': '30 วัน', '90d': '90 วัน', '180d': '6 เดือน', '1y': '1 ปี', 'perm': 'ถาวร' };
 
 // ราคาแพ็กเกจ (บาท) — แก้ได้ตามต้องการ
-const PRICE_THB = { '1d': 35, '3d': 89, '7d': 159, '15d': 249, '30d': 390, '1y': 2499, 'perm': 4500 };
+const PRICE_THB = { '1d': 35, '3d': 89, '7d': 159, '15d': 249, '30d': 390, '90d': 899, '180d': 1499, '1y': 2499, 'perm': 4500 };
 
 const now = () => Math.floor(Date.now() / 1000);
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'GET,POST,OPTIONS' } });
@@ -401,7 +401,7 @@ dialog .hint{color:var(--mut);font-size:12.5px;margin-bottom:14px}
 <div class="row">
  <select id="gKind">
   <option value="1d">1 วัน</option><option value="3d">3 วัน</option><option value="7d">7 วัน</option>
-  <option value="15d">15 วัน</option><option value="30d" selected>30 วัน</option><option value="1y">1 ปี</option><option value="perm">ถาวร</option>
+  <option value="15d">15 วัน</option><option value="30d" selected>30 วัน</option><option value="90d">90 วัน</option><option value="180d">6 เดือน</option><option value="1y">1 ปี</option><option value="perm">ถาวร</option>
  </select>
  <input id="gCount" type="number" value="1" min="1" max="100" placeholder="จำนวน">
 </div>
@@ -692,12 +692,14 @@ input:focus{border-color:var(--grn);box-shadow:0 0 0 3px rgba(60,255,138,.14)}
 var ME=null, ORDER=null, POLL=null, PAY='qr';
 var PKGS=[
  {k:'7d',ic:'🔔',nm:'แพ็กทดลองใช้',dur:'ใช้งาน 7 วัน',hot:false},
- {k:'15d',ic:'👛',nm:'แพ็กเกจ 15 วัน',dur:'ใช้งาน 15 วัน',hot:true},
+ {k:'15d',ic:'👛',nm:'แพ็กเกจ 15 วัน',dur:'ใช้งาน 15 วัน',hot:false},
  {k:'30d',ic:'🗓️',nm:'แพ็กเกจ 30 วัน',dur:'ใช้งาน 30 วัน',hot:false},
+ {k:'90d',ic:'📅',nm:'แพ็กเกจ 90 วัน',dur:'ใช้งาน 90 วัน',hot:true},
+ {k:'180d',ic:'📆',nm:'แพ็กเกจ 6 เดือน',dur:'ใช้งาน 180 วัน',hot:false},
  {k:'1y',ic:'⭐',nm:'แพ็กเกจ 1 ปี',dur:'ใช้งาน 365 วัน',hot:false},
  {k:'perm',ic:'♾️',nm:'แพ็กเกจถาวร',dur:'ใช้งานตลอดชีพ',hot:false}
 ];
-var PRICE={'1d':35,'3d':89,'7d':159,'15d':249,'30d':390,'1y':2499,'perm':4500};
+var PRICE={'1d':35,'3d':89,'7d':159,'15d':249,'30d':390,'90d':899,'180d':1499,'1y':2499,'perm':4500};
 function el(id){return document.getElementById(id);}
 function show(id){var a=document.querySelectorAll('.screen');for(var i=0;i<a.length;i++)a[i].classList.remove('on');el(id).classList.add('on');window.scrollTo(0,0);}
 function go(tab){var a=document.querySelectorAll('.sec');for(var i=0;i<a.length;i++)a[i].classList.remove('on');el(tab).classList.add('on');el('t-home').classList.toggle('act',tab==='home');el('t-pkg').classList.toggle('act',tab==='pkg');document.querySelector('.body').scrollTop=0;}
