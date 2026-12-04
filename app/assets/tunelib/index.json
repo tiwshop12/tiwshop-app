@@ -1406,7 +1406,7 @@
  {
   "part": "KZRN-C01",
   "family": "CLICK",
-  "title": "KZRN-C01 Click125 (KZR-702) 0101BD0D01",
+  "title": "KZRN-C01 Click125 0101BD0D01",
   "brand": "Shindengen",
   "size": "384K",
   "ecm": "0101BD0D01",
@@ -1417,7 +1417,7 @@
   "bins": [
    {
     "file": "m76_0.bin",
-    "name": "KZRN_C01_0101BD0D01.bin"
+    "name": "KZRN_C01_Click125.bin"
    }
   ]
  }
