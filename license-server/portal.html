@@ -175,7 +175,7 @@ var PKGS=[
  {k:'1y',ic:'⭐',nm:'แพ็กเกจ 1 ปี',dur:'ใช้งาน 365 วัน',hot:false},
  {k:'perm',ic:'♾️',nm:'แพ็กเกจถาวร',dur:'ใช้งานตลอดชีพ',hot:false}
 ];
-var PRICE={'1d':10,'3d':29,'7d':65,'15d':129,'30d':229,'1y':2499,'perm':4500};
+var PRICE={'1d':35,'3d':89,'7d':159,'15d':249,'30d':390,'1y':2499,'perm':4500};
 function el(id){return document.getElementById(id);}
 function show(id){var a=document.querySelectorAll('.screen');for(var i=0;i<a.length;i++)a[i].classList.remove('on');el(id).classList.add('on');window.scrollTo(0,0);}
 function go(tab){var a=document.querySelectorAll('.sec');for(var i=0;i<a.length;i++)a[i].classList.remove('on');el(tab).classList.add('on');el('t-home').classList.toggle('act',tab==='home');el('t-pkg').classList.toggle('act',tab==='pkg');document.querySelector('.body').scrollTop=0;}
