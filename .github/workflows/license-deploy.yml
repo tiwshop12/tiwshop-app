@@ -1,0 +1,68 @@
+name: License Server Deploy
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: license-server
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install wrangler
+        run: npm install -g wrangler@3
+
+      - name: Resolve or create D1 database
+        run: |
+          set -e
+          ID=$(wrangler d1 list --json 2>/dev/null | jq -r '.[]? | select(.name=="tiwshop_license") | .uuid' | head -1 || true)
+          if [ -z "$ID" ] || [ "$ID" = "null" ]; then
+            echo "Creating D1 database..."
+            OUT=$(wrangler d1 create tiwshop_license || true)
+            echo "$OUT"
+            ID=$(echo "$OUT" | grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' | head -1)
+          fi
+          if [ -z "$ID" ]; then echo "ERROR: ไม่ได้ database_id — ตรวจสิทธิ์ token (ต้องมี D1 Edit)"; exit 1; fi
+          echo "DB id = $ID"
+          sed -i "s|database_id = .*|database_id = \"$ID\"|" wrangler.toml
+          cat wrangler.toml
+
+      - name: Apply schema (เผื่อไว้ — โค้ดสร้างตารางเองอยู่แล้ว)
+        continue-on-error: true
+        run: wrangler d1 execute tiwshop_license --remote --file=schema.sql
+
+      - name: Deploy worker
+        run: |
+          set -e
+          wrangler deploy | tee deploy.log
+          URL=$(grep -oE 'https://[a-zA-Z0-9._-]+workers\.dev' deploy.log | head -1)
+          echo "WORKER_URL=$URL" >> "$GITHUB_ENV"
+
+      - name: Set secrets (รหัสผ่านแอดมิน + กุญแจเซ็น)
+        run: |
+          printf '%s' "${{ secrets.ADMIN_PASS }}" | wrangler secret put ADMIN_PASS
+          openssl rand -hex 32 | wrangler secret put SIGN_SECRET
+
+      - name: แสดง URL
+        run: |
+          {
+            echo "## ✅ License server พร้อมใช้งานแล้ว"
+            echo ""
+            echo "**URL ของเซิร์ฟเวอร์:** \`${WORKER_URL}\`"
+            echo ""
+            echo "**หน้าแอดมิน (เปิดในเบราว์เซอร์):** ${WORKER_URL}/admin"
+            echo ""
+            echo "➡️ ส่ง URL นี้กลับไปให้ช่าง เพื่อฝังในแอป + ทำหน้าปลดล็อก"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "WORKER_URL=${WORKER_URL}"
