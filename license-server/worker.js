@@ -135,103 +135,192 @@ export default {
   },
 };
 
-const ADMIN_HTML = `<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+const ADMIN_HTML = `<!DOCTYPE html><html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>TIWSHOP · จัดการรหัสปลดล็อก</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0a0f14;--card:#121a24;--line:#1e2b3a;--grn:#3cff8a;--amb:#ffb020;--red:#ff4d4d;--cy:#35c5ff;--mut:#8aa0b4}
-*{box-sizing:border-box;font-family:system-ui,-apple-system,'Segoe UI',sans-serif}
-body{margin:0;background:var(--bg);color:#e8eef4}
-.wrap{max-width:1200px;margin:0 auto;padding:16px}
-h1{font-size:20px;margin:0 0 4px;color:var(--grn)} .sub{color:var(--mut);font-size:13px;margin-bottom:14px}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:14px}
-.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
-.stat .n{font-size:26px;font-weight:700} .stat .l{color:var(--mut);font-size:12px}
-.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
-input,select,button{background:#0e151d;border:1px solid var(--line);color:#e8eef4;border-radius:9px;padding:9px 11px;font-size:14px}
-button{cursor:pointer} button.go{background:var(--grn);color:#002;border:none;font-weight:700}
-button.sm{padding:5px 8px;font-size:12px}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
-th{color:var(--mut);font-weight:600;position:sticky;top:0;background:var(--bg)}
-.code{font-family:ui-monospace,monospace;font-weight:700}
-.pill{padding:2px 8px;border-radius:20px;font-size:11px;font-weight:700}
-.s-active{background:#0f3a24;color:var(--grn)} .s-near{background:#3a2e0f;color:var(--amb)} .s-expired{background:#3a1414;color:var(--red)}
-.s-perm{background:#0f2c3a;color:var(--cy)} .s-unused{background:#232c38;color:var(--mut)} .s-revoked{background:#2a2a2a;color:#888}
-.tbl{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:auto;max-height:65vh}
-dialog{background:var(--card);color:#e8eef4;border:1px solid var(--line);border-radius:14px;padding:18px;width:min(420px,92vw)}
-dialog h3{margin:0 0 12px;color:var(--grn)} .row{display:flex;gap:8px;margin-bottom:8px} .row>*{flex:1}
-.gen-out{font-family:ui-monospace,monospace;background:#0e151d;border:1px solid var(--line);border-radius:9px;padding:10px;max-height:160px;overflow:auto;white-space:pre-wrap;margin-top:8px}
-.muted{color:var(--mut)}
+:root{
+ --grn:#3cff8a;--grn2:#17c767;--amb:#ffb020;--red:#ff4d5e;--cy:#35c5ff;--mut:#8aa0b4;
+ --bg0:#05080c;--card:rgba(18,26,36,.66);--line:rgba(255,255,255,.08);--ink:#eaf2f8;
+}
+*{box-sizing:border-box;font-family:'Kanit',system-ui,-apple-system,sans-serif}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg0);color:var(--ink);position:relative;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+body::before,body::after{content:'';position:fixed;z-index:0;filter:blur(90px);opacity:.55;pointer-events:none;border-radius:50%}
+body::before{width:65vw;height:65vw;left:-18vw;top:-22vw;background:radial-gradient(circle,#0f8f52,transparent 60%);animation:f1 20s ease-in-out infinite alternate}
+body::after{width:58vw;height:58vw;right:-22vw;top:28vh;background:radial-gradient(circle,#12567f,transparent 60%);animation:f2 26s ease-in-out infinite alternate}
+@keyframes f1{to{transform:translate(9vw,11vh) scale(1.18)}}
+@keyframes f2{to{transform:translate(-7vw,-9vh) scale(1.12)}}
+.wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:24px 16px 70px}
+.brand{display:flex;align-items:center;gap:13px;margin-bottom:3px}
+.mark{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:22px;
+ background:linear-gradient(145deg,rgba(60,255,138,.22),rgba(60,255,138,.04));border:1px solid rgba(60,255,138,.35);
+ box-shadow:0 0 22px rgba(60,255,138,.28),inset 0 0 18px rgba(60,255,138,.12)}
+.logo{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:25px;letter-spacing:1px;
+ background:linear-gradient(90deg,#c5ffde,var(--grn));-webkit-background-clip:text;background-clip:text;color:transparent;
+ text-shadow:0 0 26px rgba(60,255,138,.3)}
+.sub{color:var(--mut);font-size:13px;margin:2px 0 20px 55px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+.stat{position:relative;background:var(--card);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+ border:1px solid var(--line);border-radius:18px;padding:16px 16px 14px;overflow:hidden;transition:transform .25s,box-shadow .25s,border-color .25s}
+.stat::after{content:'';position:absolute;inset:0;border-radius:18px;pointer-events:none;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+.stat::before{content:'';position:absolute;right:-30px;top:-30px;width:90px;height:90px;border-radius:50%;
+ background:radial-gradient(circle,color-mix(in srgb,var(--c) 40%,transparent),transparent 70%);opacity:.6}
+.stat:hover{transform:translateY(-5px);border-color:color-mix(in srgb,var(--c) 45%,var(--line));
+ box-shadow:0 14px 34px rgba(0,0,0,.5),0 0 28px color-mix(in srgb,var(--c) 22%,transparent)}
+.stat .n{position:relative;font-size:34px;font-weight:700;line-height:1;color:var(--c);
+ text-shadow:0 0 20px color-mix(in srgb,var(--c) 55%,transparent)}
+.stat .l{position:relative;color:var(--mut);font-size:12.5px;margin-top:7px;font-weight:400}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.search{position:relative;flex:1;min-width:210px}
+.search .si{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--mut);font-size:17px}
+.search input{width:100%;padding:12px 14px 12px 38px}
+input,select{background:rgba(8,13,19,.8);border:1px solid var(--line);color:var(--ink);border-radius:12px;
+ padding:12px 13px;font-size:14px;outline:none;transition:border-color .2s,box-shadow .2s}
+input::placeholder{color:#5f738a}
+input:focus,select:focus{border-color:var(--grn);box-shadow:0 0 0 3px rgba(60,255,138,.15)}
+button{cursor:pointer;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);
+ border-radius:12px;padding:12px 16px;font-size:14px;font-weight:500;transition:transform .15s,box-shadow .2s,background .2s,border-color .2s}
+button:active{transform:translateY(1px)}
+.go{border:none;color:#03130a;font-weight:700;background:linear-gradient(135deg,#78ffb3,var(--grn2));
+ box-shadow:0 8px 22px rgba(60,255,138,.32),inset 0 1px 0 rgba(255,255,255,.4)}
+.go:hover{box-shadow:0 10px 30px rgba(60,255,138,.45);transform:translateY(-2px)}
+.ghost:hover{border-color:rgba(255,255,255,.22);background:rgba(255,255,255,.07)}
+.panel{background:var(--card);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+ border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+.scroll{overflow:auto;max-height:62vh}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:left;padding:13px 12px;white-space:nowrap}
+.cen{text-align:center}
+thead th{position:sticky;top:0;z-index:2;color:var(--mut);font-weight:600;font-size:12px;letter-spacing:.3px;
+ background:rgba(12,18,26,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+tbody tr{border-bottom:1px solid rgba(255,255,255,.05);transition:background .15s,box-shadow .15s}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:linear-gradient(90deg,rgba(60,255,138,.09),transparent 60%);box-shadow:inset 3px 0 0 var(--grn)}
+.code{font-family:'JetBrains Mono',monospace;font-weight:700;color:#d7ffe8;text-shadow:0 0 14px rgba(60,255,138,.25)}
+.mut{color:var(--mut)}
+.pill{display:inline-block;padding:4px 11px;border-radius:30px;font-size:11.5px;font-weight:600;border:1px solid transparent}
+.s-active{color:var(--grn);background:color-mix(in srgb,var(--grn) 15%,transparent);border-color:color-mix(in srgb,var(--grn) 35%,transparent);box-shadow:0 0 14px color-mix(in srgb,var(--grn) 25%,transparent)}
+.s-near{color:var(--amb);background:color-mix(in srgb,var(--amb) 15%,transparent);border-color:color-mix(in srgb,var(--amb) 35%,transparent)}
+.s-expired{color:var(--red);background:color-mix(in srgb,var(--red) 15%,transparent);border-color:color-mix(in srgb,var(--red) 35%,transparent)}
+.s-perm{color:var(--cy);background:color-mix(in srgb,var(--cy) 15%,transparent);border-color:color-mix(in srgb,var(--cy) 35%,transparent)}
+.s-unused{color:var(--mut);background:rgba(255,255,255,.05);border-color:var(--line)}
+.s-revoked{color:#9aa;background:rgba(150,150,150,.12);border-color:rgba(150,150,150,.25)}
+.act{display:flex;gap:6px}
+.sm{padding:6px 10px;font-size:12px;font-weight:600;border-radius:9px;background:rgba(255,255,255,.04)}
+.a-grn:hover{color:var(--grn);border-color:color-mix(in srgb,var(--grn) 50%,transparent);background:color-mix(in srgb,var(--grn) 12%,transparent)}
+.a-cy:hover{color:var(--cy);border-color:color-mix(in srgb,var(--cy) 50%,transparent);background:color-mix(in srgb,var(--cy) 12%,transparent)}
+.a-amb:hover{color:var(--amb);border-color:color-mix(in srgb,var(--amb) 50%,transparent);background:color-mix(in srgb,var(--amb) 12%,transparent)}
+.a-red:hover{color:var(--red);border-color:color-mix(in srgb,var(--red) 50%,transparent);background:color-mix(in srgb,var(--red) 12%,transparent)}
+.empty{padding:50px 0;text-align:center}
+dialog{background:rgba(16,23,32,.9);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);color:var(--ink);
+ border:1px solid var(--line);border-radius:22px;padding:22px;width:min(440px,92vw);
+ box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 0 1px rgba(60,255,138,.08)}
+dialog::backdrop{background:rgba(2,5,8,.6);backdrop-filter:blur(4px)}
+dialog h3{margin:0 0 4px;color:var(--grn);font-size:19px}
+dialog .hint{color:var(--mut);font-size:12.5px;margin-bottom:14px}
+.row{display:flex;gap:9px;margin-bottom:9px}.row>*{flex:1}
+.full{width:100%;margin-bottom:9px}
+.lock-note{font-size:12px;line-height:1.55;color:var(--mut);background:rgba(60,255,138,.06);
+ border:1px solid rgba(60,255,138,.18);border-radius:11px;padding:10px 12px;margin:4px 0 2px}
+.gen-out{font-family:'JetBrains Mono',monospace;font-size:14px;background:rgba(8,13,19,.85);border:1px solid rgba(60,255,138,.25);
+ border-radius:12px;padding:12px;max-height:170px;overflow:auto;white-space:pre-wrap;margin-top:12px;color:var(--grn);
+ box-shadow:inset 0 0 20px rgba(60,255,138,.08)}
+.dlg-foot{display:flex;gap:9px;margin-top:14px}.dlg-foot button{flex:1}
 </style></head><body><div class="wrap">
-<h1>TIWSHOP · จัดการรหัสปลดล็อก</h1><div class="sub">ออกรหัส / ดูอายุ / ผูกเครื่อง 1 รหัส = 1 เครื่อง</div>
-<div id="app" class="muted">กำลังโหลด…</div>
+<div class="brand"><div class="mark">🔑</div><div class="logo">TIWSHOP</div></div>
+<div class="sub">จัดการรหัสปลดล็อก · ออกรหัส / ดูอายุ / ผูกเครื่อง 1 รหัส = 1 เครื่อง</div>
+<div id="app"><div class="empty mut">กำลังโหลด…</div></div>
 </div>
 
-<dialog id="dlgGen"><h3>ออกรหัสใหม่</h3>
-<div class="row"><select id="gKind">
-<option value="1d">1 วัน</option><option value="3d">3 วัน</option><option value="7d">7 วัน</option>
-<option value="15d">15 วัน</option><option value="30d" selected>30 วัน</option><option value="1y">1 ปี</option><option value="perm">ถาวร</option>
-</select><input id="gCount" type="number" value="1" min="1" max="100" placeholder="จำนวน"></div>
+<dialog id="dlgGen">
+<h3>ออกรหัสใหม่</h3><div class="hint">เลือกอายุการใช้งาน แล้วกดออกรหัส</div>
+<div class="row">
+ <select id="gKind">
+  <option value="1d">1 วัน</option><option value="3d">3 วัน</option><option value="7d">7 วัน</option>
+  <option value="15d">15 วัน</option><option value="30d" selected>30 วัน</option><option value="1y">1 ปี</option><option value="perm">ถาวร</option>
+ </select>
+ <input id="gCount" type="number" value="1" min="1" max="100" placeholder="จำนวน">
+</div>
 <div class="row"><input id="gCust" placeholder="ชื่อลูกค้า (ไม่บังคับ)"><input id="gPhone" placeholder="เบอร์โทร (ไม่บังคับ)"></div>
-<input id="gNote" placeholder="โน้ต (ไม่บังคับ)" style="width:100%">
-<input id="gDev" placeholder="รหัสเครื่องลูกค้า เช่น TIW-XXXX-XXXX" oninput="this.value=this.value.toUpperCase();gCount.disabled=!!this.value.trim()" style="width:100%;margin-top:8px;font-family:ui-monospace,monospace">
-<div class="muted" style="font-size:12px;margin-top:6px;line-height:1.5">🔒 ใส่รหัสเครื่อง = ล็อกรหัสนี้ให้ใช้ได้<b>เฉพาะเครื่องนั้น</b> เอาไปแจกต่อไม่ได้ (ออกทีละ 1) · เว้นว่าง = ใครเปิดก่อนผูกเครื่องนั้นอัตโนมัติ</div>
+<input id="gNote" class="full" placeholder="โน้ต (ไม่บังคับ)">
+<input id="gDev" class="full" placeholder="รหัสเครื่องลูกค้า เช่น TIW-XXXX-XXXX" style="font-family:'JetBrains Mono',monospace" oninput="this.value=this.value.toUpperCase();document.getElementById('gCount').disabled=!!this.value.trim()">
+<div class="lock-note">🔒 ใส่รหัสเครื่อง = ล็อกรหัสนี้ให้ใช้ได้<b>เฉพาะเครื่องนั้น</b> เอาไปแจกต่อไม่ได้ (ออกทีละ 1) · เว้นว่าง = ใครเปิดก่อนผูกเครื่องนั้นอัตโนมัติ</div>
 <div class="gen-out" id="gOut" style="display:none"></div>
-<div class="row" style="margin-top:12px"><button onclick="dlgGen.close()">ปิด</button><button class="go" onclick="doGen()">ออกรหัส</button></div>
+<div class="dlg-foot"><button class="ghost" onclick="document.getElementById('dlgGen').close()">ปิด</button><button class="go" onclick="doGen()">ออกรหัส</button></div>
 </dialog>
 
 <script>
-let PASS = localStorage.getItem('tiw_admin') || '';
-let ROWS = [];
-async function api(path, body){
-  const r = await fetch(path, {method: body?'POST':'GET', headers:{'x-admin':PASS,'content-type':'application/json'}, body: body?JSON.stringify(body):undefined});
-  return r.json();
-}
-async function login(){
-  const p = prompt('รหัสผ่านแอดมิน'); if(p===null) return;
-  PASS = p; localStorage.setItem('tiw_admin', p); load();
-}
-function fmtDate(e){ if(!e) return '—'; const d=new Date(e*1000); return d.toLocaleString('th-TH',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}); }
-function stateLabel(s){ return {active:'ใช้งานอยู่',near:'ใกล้หมดอายุ',expired:'หมดอายุแล้ว',perm:'ถาวร',unused:'ยังไม่เปิดใช้',revoked:'ระงับ'}[s]||s; }
-async function load(){
-  const d = await api('/api/admin/list');
-  if(!d.ok){ document.getElementById('app').innerHTML = '<button class="go" onclick="login()">ใส่รหัสผ่านแอดมิน</button>'; return; }
-  ROWS = d.rows; render(d.stat);
+var PASS=localStorage.getItem('tiw_admin')||'';
+var ROWS=[];
+function esc(s){return(''+s).replace(/[<>&]/g,function(c){return{'<':'&lt;','>':'&gt;','&':'&amp;'}[c];});}
+function api(path,body){return fetch(path,{method:body?'POST':'GET',headers:{'x-admin':PASS,'content-type':'application/json'},body:body?JSON.stringify(body):undefined}).then(function(r){return r.json();});}
+function login(){var p=prompt('รหัสผ่านแอดมิน');if(p===null)return;PASS=p;localStorage.setItem('tiw_admin',p);load();}
+function fmtDate(e){if(!e)return'—';var d=new Date(e*1000);return d.toLocaleString('th-TH',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});}
+function stateLabel(s){return{active:'ใช้งานอยู่',near:'ใกล้หมดอายุ',expired:'หมดอายุแล้ว',perm:'ถาวร',unused:'ยังไม่เปิดใช้',revoked:'ระงับ'}[s]||s;}
+function load(){
+ api('/api/admin/list').then(function(d){
+  if(!d.ok){document.getElementById('app').innerHTML='<div class="empty"><button class="go" onclick="login()">🔓 ใส่รหัสผ่านแอดมิน</button></div>';return;}
+  ROWS=d.rows;render(d.stat);
+ });
 }
 function render(stat){
-  const st = [['ใช้งานอยู่',stat.active,'grn'],['ใกล้หมดอายุ (3 วัน)',stat.near,'amb'],['หมดอายุแล้ว',stat.expired,'red'],['ถาวร',stat.perm,'cy'],['ยังไม่เปิดใช้',stat.unused,'mut'],['ทั้งหมด',stat.total,'']];
-  let h = '<div class="stats">'+st.map(s=>'<div class="stat"><div class="n" style="color:var(--'+(s[2]||'')+')">'+s[1]+'</div><div class="l">'+s[0]+'</div></div>').join('')+'</div>';
-  h += '<div class="bar"><input id="q" placeholder="ค้นหา รหัส / ลูกค้า / เบอร์" oninput="draw()" style="flex:1;min-width:200px"><button class="go" onclick="dlgGen.showModal()">+ ออกรหัสใหม่</button><button class="sm" onclick="load()">รีเฟรช</button></div>';
-  h += '<div class="tbl"><table><thead><tr><th>รหัสใช้งาน</th><th>ลูกค้า</th><th>อายุ</th><th>เครื่อง</th><th>หมดอายุ</th><th>สถานะ</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>';
-  document.getElementById('app').innerHTML = h; draw();
+ var st=[['ใช้งานอยู่',stat.active,'grn'],['ใกล้หมดอายุ (3 วัน)',stat.near,'amb'],['หมดอายุแล้ว',stat.expired,'red'],['ถาวร',stat.perm,'cy'],['ยังไม่เปิดใช้',stat.unused,'mut'],['ทั้งหมด',stat.total,'grn']];
+ var h='<div class="stats">';
+ st.forEach(function(s){h+='<div class="stat" style="--c:var(--'+s[2]+')"><div class="n">'+s[1]+'</div><div class="l">'+s[0]+'</div></div>';});
+ h+='</div>';
+ h+='<div class="bar"><div class="search"><span class="si">⌕</span><input id="q" placeholder="ค้นหา รหัส / ลูกค้า / เบอร์" oninput="draw()"></div>'+
+    '<button class="go" id="btnGen">+ ออกรหัสใหม่</button>'+
+    '<button class="ghost" onclick="load()">↻ รีเฟรช</button></div>';
+ h+='<div class="panel"><div class="scroll"><table><thead><tr>'+
+    '<th>รหัสใช้งาน</th><th>ลูกค้า</th><th>อายุ</th><th class="cen">เครื่อง</th><th>หมดอายุ</th><th>สถานะ</th><th></th>'+
+    '</tr></thead><tbody id="tb"></tbody></table></div></div>';
+ document.getElementById('app').innerHTML=h;
+ document.getElementById('btnGen').onclick=function(){document.getElementById('dlgGen').showModal();};
+ draw();
+}
+function mkBtn(label,cls,act,r){var b=document.createElement('button');b.className='sm '+cls;b.textContent=label;b.onclick=function(){handle(act,r);};return b;}
+function handle(act,r){
+ if(act==='copy'){copy(r.code);}
+ else if(act==='reset'){if(confirm('รีเซ็ตเครื่องของ '+r.code+' ? (ให้ย้ายไปเครื่องใหม่ได้ อายุคงเดิม)'))api('/api/admin/reset',{code:r.code}).then(load);}
+ else if(act==='revoke'){api('/api/admin/revoke',{code:r.code,on:r.status!=='revoked'}).then(load);}
+ else if(act==='del'){if(confirm('ลบรหัส '+r.code+' ถาวร?'))api('/api/admin/delete',{code:r.code}).then(load);}
 }
 function draw(){
-  const q=(document.getElementById('q')?.value||'').toLowerCase();
-  const tb=document.getElementById('tb'); tb.innerHTML='';
-  ROWS.filter(r=> !q || (r.code+r.customer+r.phone).toLowerCase().includes(q)).forEach(r=>{
-    const tr=document.createElement('tr');
-    tr.innerHTML = '<td class="code">'+r.code+'</td>'
-      +'<td>'+(r.customer||'<span class=muted>—</span>')+(r.phone?' <span class=muted>'+r.phone+'</span>':'')+'</td>'
-      +'<td>'+r.kindName+'</td>'
-      +'<td>'+r.bound+'/1</td>'
-      +'<td>'+(r.kind==='perm'?'ไม่หมดอายุ':(r.activatedAt?fmtDate(r.expiresAt):'เริ่มนับเมื่อเปิดใช้'))+'</td>'
-      +'<td><span class="pill s-'+r.state+'">'+stateLabel(r.state)+'</span></td>'
-      +'<td><button class="sm" onclick="copy(\\''+r.code+'\\')">คัดลอก</button> '
-        +'<button class="sm" onclick="reset(\\''+r.code+'\\')">รีเซ็ตเครื่อง</button> '
-        +'<button class="sm" onclick="revoke(\\''+r.code+'\\','+(r.status==='revoked'?0:1)+')">'+(r.status==='revoked'?'ปลดระงับ':'ระงับ')+'</button> '
-        +'<button class="sm" onclick="del(\\''+r.code+'\\')">ลบ</button></td>';
-    tb.appendChild(tr);
-  });
+ var qel=document.getElementById('q');var q=(qel?qel.value:'').toLowerCase();
+ var tb=document.getElementById('tb');tb.innerHTML='';
+ ROWS.filter(function(r){return!q||(r.code+r.customer+r.phone).toLowerCase().indexOf(q)>=0;}).forEach(function(r){
+  var tr=document.createElement('tr');
+  var exp=r.kind==='perm'?'ไม่หมดอายุ':(r.activatedAt?fmtDate(r.expiresAt):'เริ่มนับเมื่อเปิดใช้');
+  tr.innerHTML='<td class="code">'+r.code+'</td>'+
+   '<td>'+(r.customer?esc(r.customer):'<span class="mut">—</span>')+(r.phone?' <span class="mut">'+esc(r.phone)+'</span>':'')+'</td>'+
+   '<td>'+r.kindName+'</td>'+
+   '<td class="cen">'+r.bound+'/1</td>'+
+   '<td>'+exp+'</td>'+
+   '<td><span class="pill s-'+r.state+'">'+stateLabel(r.state)+'</span></td>'+
+   '<td></td>';
+  var act=tr.lastChild;var box=document.createElement('div');box.className='act';
+  box.appendChild(mkBtn('คัดลอก','a-grn','copy',r));
+  box.appendChild(mkBtn('รีเซ็ตเครื่อง','a-cy','reset',r));
+  box.appendChild(mkBtn(r.status==='revoked'?'ปลดระงับ':'ระงับ','a-amb','revoke',r));
+  box.appendChild(mkBtn('ลบ','a-red','del',r));
+  act.appendChild(box);
+  tb.appendChild(tr);
+ });
 }
-function copy(c){ navigator.clipboard.writeText(c); }
-async function reset(c){ if(confirm('รีเซ็ตเครื่องของ '+c+' ? (ให้ย้ายไปเครื่องใหม่ได้ อายุคงเดิม)')){ await api('/api/admin/reset',{code:c}); load(); } }
-async function revoke(c,on){ await api('/api/admin/revoke',{code:c,on:!!on}); load(); }
-async function del(c){ if(confirm('ลบรหัส '+c+' ถาวร?')){ await api('/api/admin/delete',{code:c}); load(); } }
-async function doGen(){
-  const dev=(document.getElementById('gDev').value||'').trim().toUpperCase();
-  const d = await api('/api/admin/gen',{kind:gKind.value,count:gCount.value,customer:gCust.value,phone:gPhone.value,note:gNote.value,device:dev});
-  if(!d.ok){ alert(d.err||'ผิดพลาด'); return; }
-  const o=document.getElementById('gOut'); o.style.display='block'; o.textContent=d.codes.join('\\n')+(dev?('\\n🔒 ล็อกกับเครื่อง '+dev):''); load();
+function copy(c){navigator.clipboard.writeText(c);}
+function doGen(){
+ var dev=(document.getElementById('gDev').value||'').trim().toUpperCase();
+ api('/api/admin/gen',{kind:document.getElementById('gKind').value,count:document.getElementById('gCount').value,customer:document.getElementById('gCust').value,phone:document.getElementById('gPhone').value,note:document.getElementById('gNote').value,device:dev}).then(function(d){
+  if(!d.ok){alert(d.err||'ผิดพลาด');return;}
+  var o=document.getElementById('gOut');o.style.display='block';
+  o.textContent=d.codes.join(String.fromCharCode(10))+(dev?(String.fromCharCode(10)+'🔒 ล็อกกับเครื่อง '+dev):'');
+  load();
+ });
 }
 load();
 </script></body></html>`;
