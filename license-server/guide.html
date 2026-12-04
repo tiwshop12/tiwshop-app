@@ -1,0 +1,128 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TIWSHOP · คู่มือการใช้งาน</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=Orbitron:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{--grn:#3cff8a;--grn2:#17c767;--amb:#ffb020;--red:#ff4d5e;--cy:#35c5ff;--mut:#8aa0b4;--ink:#eef5fb;--card:rgba(18,26,36,.7);--line:rgba(255,255,255,.08)}
+*{box-sizing:border-box;font-family:'Kanit',system-ui,sans-serif;margin:0;padding:0}
+body{min-height:100vh;color:var(--ink);background:radial-gradient(60vw 60vw at 12% -8%,#0f8f5230,transparent 60%),radial-gradient(55vw 55vw at 112% 18%,#12567f30,transparent 60%),#05080c}
+.wrap{max-width:720px;margin:0 auto;padding:18px 16px 60px}
+.bar{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.back{border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);border-radius:11px;padding:9px 14px;font-size:14px;cursor:pointer;font-family:'Kanit'}
+.h1{font-family:'Orbitron',sans-serif;font-weight:800;font-size:19px;color:#fff;letter-spacing:.5px}
+.intro{color:var(--mut);font-size:13.5px;line-height:1.6;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:16px}
+.acc{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:11px;overflow:hidden}
+.acc-h{width:100%;text-align:left;background:none;border:none;color:var(--ink);font-family:'Kanit';font-size:16px;font-weight:600;padding:16px;cursor:pointer;display:flex;align-items:center;gap:11px}
+.acc-h .ic{font-size:22px;flex:none}
+.acc-h .ar{margin-left:auto;color:var(--mut);transition:.2s;font-size:14px}
+.acc.open .acc-h .ar{transform:rotate(90deg);color:var(--grn)}
+.acc-b{display:none;padding:0 16px 18px;color:#cdd9e5;font-size:14.5px;line-height:1.75}
+.acc.open .acc-b{display:block}
+.acc-b ol,.acc-b ul{margin:6px 0 6px 2px;padding-left:20px}
+.acc-b li{margin-bottom:8px}
+.acc-b b{color:#fff}
+.acc-b .grn{color:var(--grn);font-weight:600}
+.step{background:rgba(60,255,138,.06);border:1px solid rgba(60,255,138,.18);border-radius:11px;padding:11px 13px;margin:10px 0}
+.warn{background:rgba(255,77,94,.08);border:1px solid rgba(255,77,94,.28);border-radius:11px;padding:11px 13px;margin:10px 0;color:#ffd0d4}
+.warn b{color:#ff8a92}
+.tip{background:rgba(53,197,255,.08);border:1px solid rgba(53,197,255,.25);border-radius:11px;padding:11px 13px;margin:10px 0;color:#cfeeff}
+.foot{text-align:center;color:var(--mut);font-size:12.5px;margin-top:22px;line-height:1.6}
+.code{font-family:ui-monospace,monospace;color:#d7ffe8;background:rgba(255,255,255,.06);padding:1px 7px;border-radius:6px}
+</style></head><body>
+<div class="wrap">
+ <div class="bar"><button class="back" onclick="location.href='/'">‹ กลับ</button><div class="h1">คู่มือการใช้งาน</div></div>
+ <div class="intro">คู่มือ TIWSHOP SMART GAUGE แบบละเอียด — แตะหัวข้อเพื่อเปิดอ่าน · แนะนำอ่านตามลำดับถ้าเพิ่งเริ่มใช้ครั้งแรก</div>
+
+ <div class="acc"><button class="acc-h" onclick="tg(this)"><span class="ic">🔑</span>1. ปลดล็อกแอป (ครั้งแรก)<span class="ar">›</span></button><div class="acc-b">
+  <p>แอปต้องปลดล็อกด้วยรหัสก่อนถึงใช้งานได้ · 1 รหัส = 1 เครื่อง</p>
+  <ol>
+   <li>เปิดแอป จะเจอหน้า <b>"ยังไม่ได้ปลดล็อก"</b> → เห็น <span class="grn">รหัสเครื่อง</span> (เช่น <span class="code">TIW-XXXX-XXXX</span>)</li>
+   <li>กด <b>คัดลอก</b> รหัสเครื่อง แล้วส่งให้ร้าน (หรือซื้อผ่านเว็บด้วยตัวเอง — ดูหัวข้อ 7)</li>
+   <li>รับ <span class="grn">รหัสปลดล็อก</span> มา (เช่น <span class="code">TIW-XXXX-XXXX-XXXX</span>)</li>
+   <li>วางรหัสในช่อง "รหัสปลดล็อก" → กด <b>ปลดล็อก</b></li>
+  </ol>
+  <div class="step">✅ ปลดล็อกสำเร็จครั้งเดียว ใช้งานได้จนหมดอายุ · <b>ออฟไลน์ก็ใช้ได้</b> ไม่ต้องต่อเน็ตตลอด</div>
+  <div class="tip">เปลี่ยนมือถือใหม่? แจ้งร้าน "รีเซ็ตเครื่อง" ให้ แล้วกรอกรหัสเดิมในเครื่องใหม่ได้ (อายุนับต่อจากเดิม)</div>
+ </div></div>
+
+ <div class="acc"><button class="acc-h" onclick="tg(this)"><span class="ic">📶</span>2. เชื่อมต่อเกจ (บลูทูธ) ดูค่าสด<span class="ar">›</span></button><div class="acc-b">
+  <ol>
+   <li>เปิด <b>บลูทูธ</b> ที่มือถือ และเปิดกุญแจรถ (ให้เกจมีไฟ)</li>
+   <li>ในแอปกด <b>เชื่อมต่อ / Connect</b> → เลือกอุปกรณ์เกจ TIWSHOP</li>
+   <li>เมื่อเชื่อมต่อแล้ว จะเห็นค่าสดแบบเรียลไทม์: <span class="grn">RPM · AFR · อุณหภูมิน้ำ (W.TEMP) · แรงดันไฟ · TPS</span> ฯลฯ</li>
+  </ol>
+  <div class="tip">ถ้าค่าบางตัวไม่ขึ้น (เช่น อุณหภูมิน้ำ) ให้เช็กว่าเลือก "ยี่ห้อกล่อง" ถูกไหม (Keihin / Shindengen) เพราะแต่ละยี่ห้ออ่านค่าคนละตำแหน่ง</div>
+  <div class="warn">ต่อบลูทูธไม่ติด? → ปิด-เปิดบลูทูธ, ปิด-เปิดกุญแจรถ, ปิดแอปแล้วเปิดใหม่ · ให้แน่ใจว่าอนุญาตสิทธิ์ Location/Bluetooth ให้แอปแล้ว</div>
+ </div></div>
+
+ <div class="acc"><button class="acc-h" onclick="tg(this)"><span class="ic">🔌</span>3. จูนผ่านสาย (USB)<span class="ar">›</span></button><div class="acc-b">
+  <ol>
+   <li>ต่อสาย USB จากมือถือเข้ากล่อง ECU (ผ่านสายจูนที่รองรับ)</li>
+   <li>เปิดแอป → เมนู <b>จูนผ่านสาย</b> → กดเชื่อมต่อ → แอปอนุญาตการเข้าถึงอุปกรณ์ USB ให้กด <b>OK</b></li>
+   <li>เมื่อเชื่อมแล้วจะอ่านค่าสดได้เหมือนเกจ (RPM, AFR, อุณหภูมิน้ำ, ค่าต่างๆ ครบ)</li>
+   <li>ปรับค่าตามต้องการแล้วบันทึก/เขียนลงกล่อง (ดูหัวข้อ 4)</li>
+  </ol>
+  <div class="tip">กุญแจ ON แต่เครื่องไม่ติดก็ต่อสายอ่าน/เขียนได้ · ระหว่างทำงานดูสถานะการเชื่อมต่อที่มุมจอ</div>
+ </div></div>
+
+ <div class="acc"><button class="acc-h" onclick="tg(this)"><span class="ic">💾</span>4. เขียนกล่อง (FLASH ECU)<span class="ar">›</span></button><div class="acc-b">
+  <ol>
+   <li>เข้าเมนู <b>เขียนกล่อง / FLASH ECU</b></li>
+   <li>เลือกไฟล์จูนที่จะอัด (เก็บได้หลายเบอร์ 5–10 ไฟล์ เลือกเบอร์ที่ต้องการ)</li>
+   <li>ตรวจ <b>ยี่ห้อกล่อง</b> ให้ตรง (Keihin / Shindengen)</li>
+   <li>กด <b>เขียนลงกล่อง</b> → รอจนเสร็จ (มีแถบความคืบหน้า + แสดงแรงดันไฟ)</li>
+  </ol>
+  <div class="warn">⚠️ <b>ระหว่างเขียนกล่อง ห้ามดับกุญแจ / ถอดสาย / ปิดแอปเด็ดขาด</b> — ไฟตกหรือหลุดกลางคันกล่องอาจเสีย · ให้แบตรถ/แบตมือถือเต็มพอ และจอดนิ่งๆ</div>
+  <div class="tip">อยากส่งไฟล์เก็บไว้ในเกจโดยยังไม่อัดลงกล่อง → ใช้ปุ่ม <b>ส่งเข้าเกจ</b> (ไม่ใช่เขียนกล่อง) ไว้อัดทีหลังผ่านเกจได้</div>
+ </div></div>
+
+ <div class="acc"><button class="acc-h" onclick="tg(this)"><span class="ic">📊</span>5. DYNO (วัดแรงม้า)<span class="ar">›</span></button><div class="acc-b">
+  <p>วัดค่าแบบไดโน่ บอก RPM · HP · แรงบิด (Torque) · AFR</p>
+  <ol>
+   <li>ตั้งค่ารถก่อน (เมนู Vehicle Profile): <b>น้ำหนักรถ + คนขับ</b> และค่า Calibration ให้ค่าแม่นขึ้น</li>
+   <li>เปิดหน้า DYNO → โหมด <b>AUTO</b> จะเริ่มจับเองเมื่อเปิดคันเร่ง (ดูกราฟวิ่งสด)</li>
+   <li>ลากรอบจนสุดในเกียร์ที่ต้องการ แล้วผ่อนคันเร่ง → ระบบหยุดบันทึกอัตโนมัติ</li>
+   <li>ดูผลกราฟ HP/Torque/AFR · แตะที่ชื่อค่าเพื่อเปิด/ปิดเส้นที่อยากดู · เทียบหลายรอบได้ (COMPARE)</li>
+  </ol>
+  <div class="warn">⚠️ วัด DYNO บนถนนจริงให้ทำในที่ปลอดภัย เส้นตรงโล่ง ไม่มีรถสวน · เพื่อความแม่นยำควรมี GPS สัญญาณดี</div>
+  <div class="tip">อยากได้ไฟล์ข้อมูลดิบไปวิเคราะห์ → ใช้ปุ่ม Export CSV (DATA LOGGER บันทึก RPM/TPS/MAP/INJ/IGN/ECT/HP/Nm)</div>
+ </div></div>
+
+ <div class="acc"><button class="acc-h" onclick="tg(this)"><span class="ic">📁</span>6. คลังจูน (ไฟล์สำเร็จรูป)<span class="ar">›</span></button><div class="acc-b">
+  <ol>
+   <li>เข้าเมนู <b>คลังจูน</b> → เลือกรุ่นรถ/เบอร์กล่องที่ตรงกับรถคุณ</li>
+   <li>เลือกไฟล์จูน → ส่งเข้าเกจ หรือเขียนลงกล่องได้เลย</li>
+  </ol>
+  <div class="warn">เลือกไฟล์ให้ <b>ตรงรุ่น/ตรงเบอร์กล่อง</b> เสมอ — อัดผิดเบอร์รถอาจวิ่งผิดปกติ ถ้าไม่แน่ใจถามร้านก่อน</div>
+ </div></div>
+
+ <div class="acc"><button class="acc-h" onclick="tg(this)"><span class="ic">⚡</span>7. ซื้อ / ต่ออายุแพ็กเกจ<span class="ar">›</span></button><div class="acc-b">
+  <ol>
+   <li>เข้าเว็บนี้ → <b>เข้าสู่ระบบด้วย Google</b></li>
+   <li>แท็บ <b>แพ็กเกจ</b> → วางรหัสเครื่อง (จากแอป) → เลือกแพ็ก → กดจ่าย</li>
+   <li>สแกน <span class="grn">QR พร้อมเพย์</span> จ่ายตาม <b>ยอดเป๊ะ</b> (เลขสตางค์ไว้ยืนยัน อย่าปัดเศษ)</li>
+   <li>กด <b>แนบสลิป</b> → ระบบตรวจและเปิดสิทธิ์ให้ → ได้ <span class="grn">รหัสปลดล็อก</span> มาวางในแอป</li>
+  </ol>
+  <div class="tip">แพ็ก: 1 วัน(ทดลอง) ฿35 · 7 วัน ฿69 · 15 วัน ฿139 · 30 วัน ฿259 · 90 วัน ฿699 · 6 เดือน ฿1,299 · 1 ปี ฿2,499 · ถาวร ฿4,500 — ยิ่งนานยิ่งคุ้ม</div>
+ </div></div>
+
+ <div class="acc"><button class="acc-h" onclick="tg(this)"><span class="ic">🛠️</span>8. ปัญหาที่พบบ่อย (FAQ)<span class="ar">›</span></button><div class="acc-b">
+  <ul>
+   <li><b>ติดตั้งแอปแล้วเตือน Play Protect</b> → กด "ติดตั้งต่อไป / ยืนยัน" ได้เลย เป็นเพราะแอปโหลดนอกสโตร์ ไม่อันตราย</li>
+   <li><b>ปลดล็อกขึ้น "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้"</b> → เช็กเน็ตมือถือ และใช้แอปเวอร์ชันล่าสุด (โหลดจากเว็บนี้)</li>
+   <li><b>"รหัสนี้ล็อกกับอีกเครื่องแล้ว"</b> → รหัสผูกเครื่องอื่นไปแล้ว ให้แจ้งร้านรีเซ็ตเครื่อง</li>
+   <li><b>บลูทูธ/สายต่อไม่ติด</b> → ปิด-เปิดกุญแจ, ปิด-เปิดบลูทูธ, อนุญาตสิทธิ์ให้แอป, ลองปิดแอปเปิดใหม่</li>
+   <li><b>ค่าอุณหภูมิน้ำ/AFR ไม่ขึ้น</b> → เลือกยี่ห้อกล่องให้ถูก (Keihin/Shindengen)</li>
+   <li><b>กราฟ DYNO เพี้ยน</b> → ตั้งน้ำหนักรถ/คนขับให้ถูก, GPS ต้องสัญญาณดี, วิ่งทางตรงราบ</li>
+  </ul>
+  <div class="step">ติดปัญหาอื่นๆ ติดต่อร้านได้เลย: <b>ช่างทิวเมืองเลย โทร 081-012-4526</b></div>
+ </div></div>
+
+ <div class="foot">TIWSHOP SMART GAUGE · ช่างทิวเมืองเลย<br>คู่มือนี้อัปเดตตามฟีเจอร์ล่าสุดของแอป</div>
+</div>
+<script>
+function tg(btn){var a=btn.parentNode;a.classList.toggle('open');}
+</script>
+</body></html>
