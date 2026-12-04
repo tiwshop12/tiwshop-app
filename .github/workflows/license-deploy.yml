@@ -55,6 +55,9 @@ jobs:
           GCID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GCSEC: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           EASYSLIP: ${{ secrets.EASYSLIP_TOKEN }}
+          TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TG_CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
+          NTFY: ${{ secrets.NTFY_TOPIC }}
         run: |
           printf '%s' "$ADMIN_PASS" | wrangler secret put ADMIN_PASS
           # SIGN_SECRET คงที่ (derive จาก ADMIN_PASS) — ไม่สุ่มใหม่ทุก deploy จะได้ไม่หลุด session
@@ -65,6 +68,9 @@ jobs:
           if [ -n "$GCID" ]; then printf '%s' "$GCID" | wrangler secret put GOOGLE_CLIENT_ID; else echo "skip GOOGLE_CLIENT_ID"; fi
           if [ -n "$GCSEC" ]; then printf '%s' "$GCSEC" | wrangler secret put GOOGLE_CLIENT_SECRET; else echo "skip GOOGLE_CLIENT_SECRET"; fi
           if [ -n "$EASYSLIP" ]; then printf '%s' "$EASYSLIP" | wrangler secret put EASYSLIP_TOKEN; else echo "skip EASYSLIP_TOKEN"; fi
+          if [ -n "$TG_TOKEN" ]; then printf '%s' "$TG_TOKEN" | wrangler secret put TELEGRAM_BOT_TOKEN; else echo "skip TELEGRAM_BOT_TOKEN"; fi
+          if [ -n "$TG_CHAT" ]; then printf '%s' "$TG_CHAT" | wrangler secret put TELEGRAM_CHAT_ID; else echo "skip TELEGRAM_CHAT_ID"; fi
+          if [ -n "$NTFY" ]; then printf '%s' "$NTFY" | wrangler secret put NTFY_TOPIC; else echo "skip NTFY_TOPIC"; fi
 
       - name: แสดง URL
         run: |

@@ -49,6 +49,18 @@ async function issueCode(env, kind, device, email) {
   return code;
 }
 
+// ---------- แจ้งเตือนแอดมิน (Telegram / ntfy) ----------
+async function notify(env, text) {
+  const jobs = [];
+  if (env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID) {
+    jobs.push(fetch('https://api.telegram.org/bot' + env.TELEGRAM_BOT_TOKEN + '/sendMessage', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text }) }).catch(() => {}));
+  }
+  if (env.NTFY_TOPIC) {
+    jobs.push(fetch('https://ntfy.sh/' + env.NTFY_TOPIC, { method: 'POST', headers: { 'Title': 'TIWSHOP', 'Tags': 'moneybag' }, body: text }).catch(() => {}));
+  }
+  if (jobs.length) { try { await Promise.all(jobs); } catch (_) {} }
+}
+
 // ---------- ตรวจสลิปอัตโนมัติ (EasySlip) ----------
 async function verifySlip(env, fileBlob) {
   if (!env.EASYSLIP_TOKEN) return { ok: false, err: 'no_api' };
@@ -155,12 +167,15 @@ export default {
             if (v.ref) { const dup = await env.DB.prepare('SELECT id FROM orders WHERE slip_ref=? AND id<>?').bind(v.ref, id).first(); if (dup) return J({ ok: false, err: 'สลิปนี้ถูกใช้ไปแล้ว' }); }
             const code = await issueCode(env, row.kind, row.device, row.email);
             await env.DB.prepare('UPDATE orders SET status=?, code=?, slip_ref=?, paid_at=? WHERE id=?').bind('paid', code, v.ref || null, now(), id).run();
+            await notify(env, '✅ ขายได้! ' + KIND_NAME[row.kind] + ' ฿' + (row.amount / 100).toFixed(2) + '\nอีเมล: ' + (row.email || '-') + '\nเครื่อง: ' + (row.device || '-') + '\nรหัส: ' + code + '\n(ตรวจสลิปอัตโนมัติ)');
             return J({ ok: true, status: 'paid', code });
           }
           await env.DB.prepare('UPDATE orders SET status=? WHERE id=?').bind('review', id).run();
+          await notify(env, '🧾 มีสลิปรอตรวจสอบ (ยอดไม่ตรง) ' + KIND_NAME[row.kind] + ' ฿' + (row.amount / 100).toFixed(2) + '\nอีเมล: ' + (row.email || '-') + '\nเปิด /admin → ออเดอร์ เพื่ออนุมัติ');
           return J({ ok: true, status: 'review', err: 'ยอดในสลิปไม่ตรง รอร้านตรวจสอบ' });
         }
         await env.DB.prepare('UPDATE orders SET status=? WHERE id=?').bind('review', id).run();
+        await notify(env, '🧾 มีสลิปรอตรวจสอบ ' + KIND_NAME[row.kind] + ' ฿' + (row.amount / 100).toFixed(2) + '\nอีเมล: ' + (row.email || '-') + '\nเครื่อง: ' + (row.device || '-') + '\nเปิด /admin → ออเดอร์ เพื่ออนุมัติ');
         return J({ ok: true, status: 'review' });
       }
 
