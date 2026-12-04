@@ -1,7 +1,7 @@
 name: gauge   # ต้องตรงกับ --project-name ใน build-apk.yml (แพ็กเกจ Android = com.ftp.gauge)
 description: TIWSHOP smart gauge app (BLE client for the TIWSHOP SMART GAUGE ESP32 K-Line gauge)
 publish_to: none
-version: 1.22.0+65   # เปิดระบบล็อกคีย์ (ล็อกทั้งแอป ปลดล็อกผ่านเซิร์ฟเวอร์ ออฟไลน์ใช้ได้จนหมดอายุ)
+version: 1.22.1+66   # ใส่สิทธิ์ INTERNET ให้ตัว release (แก้ปลดล็อกแล้วขึ้น "ต่อเซิร์ฟเวอร์ไม่ได้")
 
 environment:
   sdk: ">=3.3.0 <4.0.0"

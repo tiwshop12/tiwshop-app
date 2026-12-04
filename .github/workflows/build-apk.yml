@@ -74,6 +74,8 @@ jobs:
           p = sys.argv[1]
           s = open(p, encoding="utf-8").read()
           perms = '''
+              <uses-permission android:name="android.permission.INTERNET"/>
+              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
               <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation"/>
               <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
               <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
