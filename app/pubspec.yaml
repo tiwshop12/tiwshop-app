@@ -1,7 +1,7 @@
 name: gauge   # ต้องตรงกับ --project-name ใน build-apk.yml (แพ็กเกจ Android = com.ftp.gauge)
 description: TIWSHOP smart gauge app (BLE client for the TIWSHOP SMART GAUGE ESP32 K-Line gauge)
 publish_to: none
-version: 1.21.1+64   # คลังจูน Click125 KZRN-C01 ใช้ XDF ตรงชื่อไฟล์
+version: 1.22.0+65   # เปิดระบบล็อกคีย์ (ล็อกทั้งแอป ปลดล็อกผ่านเซิร์ฟเวอร์ ออฟไลน์ใช้ได้จนหมดอายุ)
 
 environment:
   sdk: ">=3.3.0 <4.0.0"

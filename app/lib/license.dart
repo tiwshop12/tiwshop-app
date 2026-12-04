@@ -2,7 +2,7 @@ part of 'main.dart';
 
 // ===================== ระบบล็อกคีย์ (License) =====================
 // ตั้งค่า URL เซิร์ฟเวอร์หลัง deploy เสร็จ (เว้นว่าง = ไม่ล็อก ใช้ได้ปกติ)
-const String kLicenseApi = ''; // เช่น 'https://tiwshop-license.xxxx.workers.dev'
+const String kLicenseApi = 'https://tiwshop-license.tiwpb5.workers.dev';
 
 const String _licChars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
