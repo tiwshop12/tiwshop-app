@@ -140,7 +140,7 @@ const ADMIN_HTML = `<!DOCTYPE html><html lang="th"><head><meta charset="utf-8">
 <title>TIWSHOP · จัดการรหัสปลดล็อก</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@600;700&family=Orbitron:wght@600;700;800;900&display=swap" rel="stylesheet">
 <style>
 :root{
  --grn:#3cff8a;--grn2:#17c767;--amb:#ffb020;--red:#ff4d5e;--cy:#35c5ff;--mut:#8aa0b4;
@@ -167,8 +167,8 @@ body::after{width:58vw;height:58vw;right:-22vw;top:28vh;background:radial-gradie
  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;
  animation:spin 4.5s linear infinite}
-.ttl{position:relative;z-index:1;font-weight:700;letter-spacing:1px;line-height:1.1;white-space:nowrap;
- font-size:clamp(18px,5.2vw,30px);color:#eaf2f8;text-shadow:0 0 18px rgba(255,255,255,.12)}
+.ttl{position:relative;z-index:1;font-family:'Orbitron',sans-serif;font-weight:800;letter-spacing:1.5px;line-height:1.25;
+ font-size:clamp(14px,4.3vw,26px);color:#eaf2f8;text-shadow:0 0 18px rgba(255,255,255,.12)}
 .ttl .app{background:linear-gradient(90deg,#9effc6,var(--grn));-webkit-background-clip:text;background-clip:text;color:transparent;
  text-shadow:0 0 20px rgba(60,255,138,.4)}
 @keyframes spin{to{--a:360deg}}
@@ -182,7 +182,7 @@ body::after{width:58vw;height:58vw;right:-22vw;top:28vh;background:radial-gradie
  background:radial-gradient(circle,color-mix(in srgb,var(--c) 40%,transparent),transparent 70%);opacity:.6}
 .stat:hover{transform:translateY(-5px);border-color:color-mix(in srgb,var(--c) 45%,var(--line));
  box-shadow:0 14px 34px rgba(0,0,0,.5),0 0 28px color-mix(in srgb,var(--c) 22%,transparent)}
-.stat .n{position:relative;font-size:34px;font-weight:700;line-height:1;color:var(--c);
+.stat .n{position:relative;font-family:'Orbitron',sans-serif;font-size:32px;font-weight:800;line-height:1;color:var(--c);
  text-shadow:0 0 20px color-mix(in srgb,var(--c) 55%,transparent)}
 .stat .l{position:relative;color:var(--mut);font-size:12.5px;margin-top:7px;font-weight:400}
 .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
