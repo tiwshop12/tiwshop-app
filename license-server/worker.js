@@ -641,6 +641,8 @@ input:focus{border-color:var(--grn);box-shadow:0 0 0 3px rgba(60,255,138,.14)}
 .msg{font-size:13.5px;text-align:center;margin-top:10px}
 .spin2{width:26px;height:26px;border:3px solid rgba(60,255,138,.25);border-top-color:var(--grn);border-radius:50%;margin:14px auto;animation:rot 1s linear infinite}
 @keyframes rot{to{transform:rotate(360deg)}}
+.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%) translateY(20px);background:linear-gradient(135deg,#78ffb3,#17c767);color:#042;font-weight:600;font-size:14px;padding:12px 22px;border-radius:13px;opacity:0;transition:.3s;z-index:100;box-shadow:0 12px 34px rgba(0,0,0,.45);pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 </style></head><body>
 <div class="app">
 
@@ -678,7 +680,8 @@ input:focus{border-color:var(--grn);box-shadow:0 0 0 3px rgba(60,255,138,.14)}
 
    <div class="h2">บริการ</div>
    <div class="card" style="margin-bottom:12px"><div class="rowbtn" onclick="go('pkg')"><div class="ic" style="background:rgba(60,255,138,.12);border-color:rgba(60,255,138,.28)">⚡</div><div><div class="t">ต่ออายุ / ซื้อแพ็กเกจ</div><div class="d">เปิดสิทธิ์ · จ่ายด้วย QR พร้อมเพย์</div></div><div class="go">›</div></div></div>
-   <div class="card" style="margin-bottom:12px"><div class="rowbtn" onclick="dl()"><div class="ic">⬇️</div><div><div class="t">ดาวน์โหลดแอป TIWSHOP</div><div class="d">เวอร์ชันล่าสุด · Android</div></div><div class="go">›</div></div></div>
+   <div class="card" style="margin-bottom:12px"><div class="rowbtn" onclick="dl()"><div class="ic">⬇️</div><div><div class="t">ดาวน์โหลดแอป (Android)</div><div class="d">เวอร์ชันล่าสุด · กดโหลดได้เลย</div></div><div class="go">›</div></div></div>
+   <div class="card" style="margin-bottom:12px"><div class="rowbtn" onclick="dlIos()"><div class="ic" style="background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2)">🍎</div><div><div class="t">สำหรับ iOS</div><div class="d">กดเพื่อคัดลอกลิงก์ติดตั้ง</div></div><div class="go">›</div></div></div>
    <div class="card"><div class="rowbtn" onclick="alert('คู่มือ: เร็วๆ นี้')"><div class="ic" style="background:rgba(255,176,32,.12);border-color:rgba(255,176,32,.28)">📖</div><div><div class="t">คู่มือการใช้งาน</div><div class="d">จูน · เขียนกล่อง · ต่อสาย · DYNO</div></div><div class="go">›</div></div></div>
   </div>
 
@@ -702,6 +705,7 @@ input:focus{border-color:var(--grn);box-shadow:0 0 0 3px rgba(60,255,138,.14)}
 </section>
 
 <div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
 
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -724,6 +728,8 @@ function go(tab){var a=document.querySelectorAll('.sec');for(var i=0;i<a.length;
 function goGoogle(){ if(ME&&ME.hasGoogle===false){ el('lgnote').innerHTML='ยังไม่ได้ตั้งค่า Google OAuth ที่เซิร์ฟเวอร์<br>ติดต่อร้าน: ช่างทิวเมืองเลย 081-012-4526'; return;} location.href='/auth/google'; }
 function logout(){ location.href='/auth/logout'; }
 function dl(){ location.href='/download'; }
+function showToast(msg){var t=document.getElementById('toast');if(!t)return;t.textContent=msg;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},2200);}
+function dlIos(){var link=location.origin+'/';var done=function(){showToast('✓ คัดลอกลิงก์สำเร็จ');};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(link).then(done).catch(done);}else{done();}}
 function fmtDate(e){if(!e)return'—';var d=new Date(e*1000);return d.toLocaleDateString('th-TH',{day:'2-digit',month:'short',year:'numeric'});}
 function selPay(m){PAY=m;el('pm-qr').classList.toggle('sel',m==='qr');el('pm-card').classList.toggle('sel',m==='card');}
 
