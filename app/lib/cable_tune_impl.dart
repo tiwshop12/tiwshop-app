@@ -72,9 +72,13 @@ class _CableSessionImpl implements CableSession {
     final kl = _kl!;
     _flashCount = null;
     try {
+      // 0x7D = ตระกูล Keihin, 0x7B = ตระกูล Shindengen : ใครตอบ = ยี่ห้อกล่องนั้น (ใช้ route อุณหภูมิ)
       var r = await kl.flCmd([0x7D, 0x06, 0x01, 0x01, 0x03, 0x78]);
-      r ??= await kl.flCmd([0x7B, 0x06, 0x02, 0x01, 0x03, 0x79], sleepMs: 150);
-      if (r != null && r.length >= 7) _flashCount = r[6];
+      if (r != null && r.length > 3) { kl.shin = false; if (r.length >= 7) _flashCount = r[6]; }
+      else {
+        r = await kl.flCmd([0x7B, 0x06, 0x02, 0x01, 0x03, 0x79], sleepMs: 150);
+        if (r != null && r.length > 3) { kl.shin = true; if (r.length >= 7) _flashCount = r[6]; }
+      }
     } catch (_) {}
     await kl.init(); // เริ่มเซสชันใหม่ให้ live อ่านได้แน่นอน
   }
@@ -120,16 +124,23 @@ class _CableSessionImpl implements CableSession {
     return false;
   }
 
+  double? _afr, _o2v, _stft; // cache ค่าตาราง O2 (อ่านถี่น้อยกว่าตารางเครื่อง)
+  int _o2div = 0;
   @override
   Future<Map<String, double?>?> readLive() async {
     final kl = _kl;
     if (kl == null) return null;
     final lv = await kl.readEngine();
     if (lv == null) return null;
+    // อ่านตาราง O2 ทุก 3 รอบ (ไม่ให้หน่วงค่าหลัก) แล้ว cache
+    if (_o2div++ % 3 == 0) {
+      try { final o = await kl.readO2(); if (o != null) { _o2v = o[0]; _afr = o[1]; _stft = o[2]; } } catch (_) {}
+    }
     return {
       'rpm': lv.rpm, 'tps': lv.tps, 'ect': lv.ect ?? lv.eot, 'eot': lv.eot,
       'iat': lv.iat, 'map': lv.map, 'batt': lv.batt, 'inj': lv.inj,
       'ign': lv.ign, 'speed': lv.speed, 'ltft': lv.ltft,
+      'afr': _afr, 'o2v': _o2v, 'stft': _stft,
     };
   }
 

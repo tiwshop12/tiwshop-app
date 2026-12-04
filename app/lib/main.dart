@@ -1246,6 +1246,7 @@ class GaugeController extends ChangeNotifier {
         rpm: m?['rpm'], tps: m?['tps'], ect: m?['ect'], eot: m?['eot'],
         iat: m?['iat'], map: m?['map'], batt: m?['batt'], inj: m?['inj'],
         ign: m?['ign'], speed: m?['speed'], ltft: m?['ltft'],
+        afr: m?['afr'], o2v: m?['o2v'], stft: m?['stft'],
       );
 
   // อัดไฟล์ผ่านสาย (เรียกจากหน้า FLASH เมื่อ onCable) — ความคืบหน้าป้อนเข้า t เหมือนอัดผ่านเกจ

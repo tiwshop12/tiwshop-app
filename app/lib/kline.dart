@@ -155,6 +155,7 @@ class KLine {
   // ---------- ค่าการทำงาน (live data) ----------
   // โปรไฟล์ถอดรหัส: 0=WAVE 1=LEAD 2=PCX 3=GIORNO (ย้ายจาก profileFromName ของเฟิร์มแวร์)
   int profile = 0; // BM_WAVE
+  bool shin = false; // กล่องเป็น Shindengen (รถระบายความร้อนด้วยน้ำทั้งกลุ่ม) -> อุณหภูมิ = W.TEMP เสมอ
   static int profileFromName(String nm) {
     if (nm.contains('PCX') || nm.contains('ADV')) return 2;
     if (nm.contains('Click 150') || nm.contains('Click 160')) return 2;
@@ -186,6 +187,47 @@ class KLine {
     final d = await readBlock(0x71, t, 300); // อ่านสั้น ๆ ล้มแล้วฟื้นเร็ว ไม่ค้างรอบละ 1 วิ
     if (d == null) return null;
     return _decodeEngine(t, d);
+  }
+
+  // ---------- ตาราง O2 (group B 0x20/0x21) : AFR / O2 / STFT ----------
+  int? _tableB;
+  Future<List<double>?> readO2() async {
+    if (_tableB == null) {
+      for (final id in const [0x20, 0x21]) {
+        final d = await readBlock(0x71, id, 200);
+        if (d != null && d.length >= 3) { _tableB = id; return _decO2(d); }
+      }
+      return null;
+    }
+    final d = await readBlock(0x71, _tableB!, 200);
+    if (d == null || d.length < 3) return null;
+    return _decO2(d);
+  }
+
+  // [o2v, afr, stft]
+  List<double>? _decO2(List<int> d) {
+    if (d.length < 3) return null;
+    final raw = d[0].toDouble();
+    double o2v, afr, stft;
+    if (profile == 1) {                       // Lead: สมการเส้นตรง
+      o2v = raw / 128.0 * 2.5;
+      afr = (raw * -0.17857 + 20.0).clamp(10.0, 20.0);
+      stft = d[1] / 128.0 * 0.998;
+    } else {                                  // Wave/Giorno/PCX160: ตารางไล่ค่า
+      o2v = raw / 753.75 * 14.7;
+      afr = _o2vToAfr(o2v);
+      stft = d[1] / 128.255;
+    }
+    return [o2v, afr, stft];
+  }
+
+  static double _o2vToAfr(double v) {
+    const V = [0.00, 0.01, 0.02, 0.03, 0.05, 0.06, 0.11, 0.18, 0.30, 0.40, 0.50, 0.61, 0.68, 0.72, 0.74, 0.76, 0.78, 0.81, 0.82, 0.84, 0.85, 0.90, 0.95, 1.00];
+    const A = [20.00, 19.44, 18.70, 17.90, 17.20, 16.50, 15.80, 15.20, 15.00, 14.80, 14.50, 14.30, 14.20, 13.80, 13.60, 13.40, 13.20, 12.80, 12.60, 12.30, 12.05, 11.26, 10.63, 10.00];
+    if (v <= V[0]) return A[0];
+    if (v >= V[V.length - 1]) return A[A.length - 1];
+    for (int i = 1; i < V.length; i++) { if (v <= V[i]) return A[i - 1] + (v - V[i - 1]) / (V[i] - V[i - 1]) * (A[i] - A[i - 1]); }
+    return A[A.length - 1];
   }
 
   Live? _decodeEngine(int id, List<int> d) {
@@ -241,25 +283,26 @@ class KLine {
     final tV = d[4] * 5.0 / 255.0;
     final tC = _t(d[5]);
     final rawInj = (d[11] << 8) | d[12];
-    final isWave = profile == 0;
+    // Wave แท้ (Keihin ระบายความร้อนด้วยอากาศ) = น้ำมันเครื่อง ; อย่างอื่นรวมถึงกล่อง Shindengen = W.TEMP
+    final oilCooled = profile == 0 && !shin;
     return Live(
       rpm: ((d[0] << 8) | d[1]).toDouble(),
       tpsV: d[2] * 5.0 / 255.0,
       tps: d[3] * 0.5,
-      ect: isWave ? null : tC,
-      ectV: isWave ? null : tV,
-      eot: isWave ? tC : null,
-      eotV: isWave ? tV : null,
+      ect: oilCooled ? null : tC,
+      ectV: oilCooled ? null : tV,
+      eot: oilCooled ? tC : null,
+      eotV: oilCooled ? tV : null,
       batt: d[10] * 0.1,
       inj: profile == 1 ? rawInj / 250.0 : rawInj * 0.003921,
       ign: (d[13] - 128.0) * 0.5,
       ltft: d.length > 14 ? d[14] / 128.255 : null,
-      speed: (!isWave && d.length > 15 && d[15] != 0xFF) ? d[15].toDouble() : null,
+      speed: (!oilCooled && d.length > 15 && d[15] != 0xFF) ? d[15].toDouble() : null,
     );
   }
 }
 
 class Live {
-  final double? rpm, tps, tpsV, ect, ectV, eot, eotV, iat, map, batt, inj, ign, speed, ltft;
-  Live({this.rpm, this.tps, this.tpsV, this.ect, this.ectV, this.eot, this.eotV, this.iat, this.map, this.batt, this.inj, this.ign, this.speed, this.ltft});
+  final double? rpm, tps, tpsV, ect, ectV, eot, eotV, iat, map, batt, inj, ign, speed, ltft, afr, o2v, stft;
+  Live({this.rpm, this.tps, this.tpsV, this.ect, this.ectV, this.eot, this.eotV, this.iat, this.map, this.batt, this.inj, this.ign, this.speed, this.ltft, this.afr, this.o2v, this.stft});
 }
