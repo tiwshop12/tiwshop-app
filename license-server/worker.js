@@ -44,12 +44,12 @@ export default {
         if (!row) return J({ ok: false, err: 'รหัสปลดล็อกไม่ถูกต้อง' });
         if (row.status === 'revoked') return J({ ok: false, err: 'รหัสนี้ถูกระงับการใช้งาน' });
         let { device: dev, activated_at, expires_at } = row;
-        if (!dev) { // เปิดใช้ครั้งแรก -> ผูกเครื่อง + เริ่มนับอายุ
+        // ถ้าล็อกเครื่องไว้แล้ว (ร้านผูกตอนออกรหัส หรือเปิดใช้ไปแล้ว) ต้องเป็นเครื่องเดิมเท่านั้น
+        if (dev && dev !== device) return J({ ok: false, err: 'รหัสนี้ล็อกกับอีกเครื่องแล้ว' });
+        if (!activated_at) { // เปิดใช้ครั้งแรก -> ผูกเครื่อง (ถ้ายังไม่ล็อกไว้) + เริ่มนับอายุ
           dev = device; activated_at = now();
           expires_at = row.kind === 'perm' ? null : activated_at + KIND_SEC[row.kind];
           await env.DB.prepare('UPDATE licenses SET device=?, activated_at=?, expires_at=? WHERE code=?').bind(dev, activated_at, expires_at, code).run();
-        } else if (dev !== device) {
-          return J({ ok: false, err: 'รหัสนี้ถูกใช้กับเครื่องอื่นแล้ว' });
         }
         if (expires_at && now() > expires_at) return J({ ok: false, err: 'รหัสหมดอายุแล้ว' });
         const token = await makeToken(env.SIGN_SECRET, device, code, expires_at || 0);
@@ -81,7 +81,7 @@ export default {
             code: r.code, kind: r.kind, kindName: KIND_NAME[r.kind], customer: r.customer || '', phone: r.phone || '', note: r.note || '',
             device: r.device || '', bound: r.device ? 1 : 0,
             activatedAt: r.activated_at || 0, expiresAt: r.expires_at || 0, status: r.status,
-            state: r.status === 'revoked' ? 'revoked' : (!r.device ? 'unused' : (r.kind === 'perm' ? 'perm' : (r.expires_at && t > r.expires_at ? 'expired' : (r.expires_at && r.expires_at - t < 259200 ? 'near' : 'active')))),
+            state: r.status === 'revoked' ? 'revoked' : (!r.activated_at ? 'unused' : (r.kind === 'perm' ? 'perm' : (r.expires_at && t > r.expires_at ? 'expired' : (r.expires_at && r.expires_at - t < 259200 ? 'near' : 'active')))),
           }));
           const stat = { total: rows.length, active: 0, near: 0, expired: 0, perm: 0, unused: 0 };
           for (const r of rows) { if (r.state === 'active') stat.active++; else if (r.state === 'near') { stat.active++; stat.near++; } else if (r.state === 'expired') stat.expired++; else if (r.state === 'perm') { stat.active++; stat.perm++; } else if (r.state === 'unused') stat.unused++; }
@@ -89,13 +89,17 @@ export default {
         }
         if (p === '/api/admin/gen' && req.method === 'POST') {
           const b = await req.json().catch(() => ({}));
-          const kind = b.kind, count = Math.min(Math.max(parseInt(b.count || 1), 1), 100);
+          const kind = b.kind;
+          const device = (b.device || '').trim().toUpperCase();
           if (!KIND_SEC.hasOwnProperty(kind)) return J({ ok: false, err: 'ประเภทอายุไม่ถูกต้อง' });
+          if (device && !/^TIW-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(device)) return J({ ok: false, err: 'รหัสเครื่องไม่ถูกต้อง (ตัวอย่าง TIW-XXXX-XXXX)' });
+          // ถ้าระบุรหัสเครื่อง = ล็อกเครื่องตั้งแต่แรก ออกได้ทีละ 1 รหัส
+          const count = device ? 1 : Math.min(Math.max(parseInt(b.count || 1), 1), 100);
           const made = [];
           for (let i = 0; i < count; i++) {
             const code = newCode();
-            await env.DB.prepare('INSERT INTO licenses (code, kind, customer, phone, note, created_at) VALUES (?,?,?,?,?,?)')
-              .bind(code, kind, (b.customer || '').trim(), (b.phone || '').trim(), (b.note || '').trim(), now()).run();
+            await env.DB.prepare('INSERT INTO licenses (code, kind, customer, phone, note, device, created_at) VALUES (?,?,?,?,?,?,?)')
+              .bind(code, kind, (b.customer || '').trim(), (b.phone || '').trim(), (b.note || '').trim(), device || null, now()).run();
             made.push(code);
           }
           return J({ ok: true, codes: made });
@@ -170,6 +174,8 @@ dialog h3{margin:0 0 12px;color:var(--grn)} .row{display:flex;gap:8px;margin-bot
 </select><input id="gCount" type="number" value="1" min="1" max="100" placeholder="จำนวน"></div>
 <div class="row"><input id="gCust" placeholder="ชื่อลูกค้า (ไม่บังคับ)"><input id="gPhone" placeholder="เบอร์โทร (ไม่บังคับ)"></div>
 <input id="gNote" placeholder="โน้ต (ไม่บังคับ)" style="width:100%">
+<input id="gDev" placeholder="รหัสเครื่องลูกค้า เช่น TIW-XXXX-XXXX" oninput="this.value=this.value.toUpperCase();gCount.disabled=!!this.value.trim()" style="width:100%;margin-top:8px;font-family:ui-monospace,monospace">
+<div class="muted" style="font-size:12px;margin-top:6px;line-height:1.5">🔒 ใส่รหัสเครื่อง = ล็อกรหัสนี้ให้ใช้ได้<b>เฉพาะเครื่องนั้น</b> เอาไปแจกต่อไม่ได้ (ออกทีละ 1) · เว้นว่าง = ใครเปิดก่อนผูกเครื่องนั้นอัตโนมัติ</div>
 <div class="gen-out" id="gOut" style="display:none"></div>
 <div class="row" style="margin-top:12px"><button onclick="dlgGen.close()">ปิด</button><button class="go" onclick="doGen()">ออกรหัส</button></div>
 </dialog>
@@ -208,7 +214,7 @@ function draw(){
       +'<td>'+(r.customer||'<span class=muted>—</span>')+(r.phone?' <span class=muted>'+r.phone+'</span>':'')+'</td>'
       +'<td>'+r.kindName+'</td>'
       +'<td>'+r.bound+'/1</td>'
-      +'<td>'+(r.kind==='perm'?'ไม่หมดอายุ':(r.bound?fmtDate(r.expiresAt):'เริ่มนับเมื่อเปิดใช้'))+'</td>'
+      +'<td>'+(r.kind==='perm'?'ไม่หมดอายุ':(r.activatedAt?fmtDate(r.expiresAt):'เริ่มนับเมื่อเปิดใช้'))+'</td>'
       +'<td><span class="pill s-'+r.state+'">'+stateLabel(r.state)+'</span></td>'
       +'<td><button class="sm" onclick="copy(\\''+r.code+'\\')">คัดลอก</button> '
         +'<button class="sm" onclick="reset(\\''+r.code+'\\')">รีเซ็ตเครื่อง</button> '
@@ -222,9 +228,10 @@ async function reset(c){ if(confirm('รีเซ็ตเครื่องข�
 async function revoke(c,on){ await api('/api/admin/revoke',{code:c,on:!!on}); load(); }
 async function del(c){ if(confirm('ลบรหัส '+c+' ถาวร?')){ await api('/api/admin/delete',{code:c}); load(); } }
 async function doGen(){
-  const d = await api('/api/admin/gen',{kind:gKind.value,count:gCount.value,customer:gCust.value,phone:gPhone.value,note:gNote.value});
+  const dev=(document.getElementById('gDev').value||'').trim().toUpperCase();
+  const d = await api('/api/admin/gen',{kind:gKind.value,count:gCount.value,customer:gCust.value,phone:gPhone.value,note:gNote.value,device:dev});
   if(!d.ok){ alert(d.err||'ผิดพลาด'); return; }
-  const o=document.getElementById('gOut'); o.style.display='block'; o.textContent=d.codes.join('\\n'); load();
+  const o=document.getElementById('gOut'); o.style.display='block'; o.textContent=d.codes.join('\\n')+(dev?('\\n🔒 ล็อกกับเครื่อง '+dev):''); load();
 }
 load();
 </script></body></html>`;
