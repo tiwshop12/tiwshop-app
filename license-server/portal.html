@@ -190,7 +190,24 @@ function goGoogle(){ if(ME&&ME.hasGoogle===false){ el('lgnote').innerHTML='ย�
 function logout(){ location.href='/auth/logout'; }
 function dl(){ location.href='/download'; }
 function showToast(msg){var t=document.getElementById('toast');if(!t)return;t.textContent=msg;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},2200);}
-function dlIos(){var link=location.origin+'/';var done=function(){showToast('✓ คัดลอกลิงก์สำเร็จ');};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(link).then(done).catch(done);}else{done();}}
+var WEBAPP='https://tiwshop12.github.io/tiwshop-app/';
+var BLUEFY='https://apps.apple.com/th/app/bluefy/id1492822055';
+function copyWebLink(){var done=function(){showToast('✓ คัดลอกลิงก์สำเร็จ');};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(WEBAPP).then(done).catch(done);}else{done();}}
+function openBluefy(){location.href=BLUEFY;}
+function dlIos(){
+ var h='<h3>ใช้งานบน iOS</h3>';
+ h+='<div class="step" style="color:#cfeeff;background:rgba(53,197,255,.08);border-color:rgba(53,197,255,.25)">iPhone/iPad เชื่อมบลูทูธผ่าน Safari ปกติไม่ได้ ต้องเปิดเว็บแอป TIWSHOP ผ่านแอป <b style="color:#fff">Bluefy</b> (ฟรี) ซึ่งรองรับบลูทูธบนเว็บ</div>';
+ h+='<div style="font-size:14.5px;line-height:2;margin:14px 2px">'
+  +'<b style="color:var(--grn)">1.</b> ติดตั้งแอป <b>Bluefy – Web BLE Browser</b> จาก App Store<br>'
+  +'<b style="color:var(--grn)">2.</b> กดปุ่ม <b>คัดลอกลิงก์เว็บแอป</b> ด้านล่าง<br>'
+  +'<b style="color:var(--grn)">3.</b> เปิดแอป <b>Bluefy</b> → แตะช่องพิมพ์ URL ด้านบน → <b>วางลิงก์</b> → กด Go/ไป<br>'
+  +'<b style="color:var(--grn)">4.</b> ใช้งานได้เลย — ปลดล็อก · ดูค่าสด · เชื่อมเกจบลูทูธ · จูน</div>';
+ h+='<div class="step" style="font-family:ui-monospace,monospace;color:#d7ffe8;text-align:center">tiwshop12.github.io/tiwshop-app</div>';
+ h+='<button class="filebtn" onclick="copyWebLink()">📋 คัดลอกลิงก์เว็บแอป</button>';
+ h+='<button class="cls" style="border-color:var(--cy);color:var(--cy);margin-top:10px" onclick="openBluefy()"> ไปหน้า App Store (Bluefy)</button>';
+ h+='<button class="cls" onclick="closePay()">ปิด</button>';
+ el('sheet').innerHTML=h; el('ov').classList.add('on');
+}
 function fmtDate(e){if(!e)return'—';var d=new Date(e*1000);return d.toLocaleDateString('th-TH',{day:'2-digit',month:'short',year:'numeric'});}
 function selPay(m){PAY=m;el('pm-qr').classList.toggle('sel',m==='qr');el('pm-card').classList.toggle('sel',m==='card');}
 
