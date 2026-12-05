@@ -132,48 +132,96 @@ class _LockScreenState extends State<LockScreen> {
     setState(() => _busy = false);
     if (e == null) widget.onUnlocked(); else setState(() => _err = e);
   }
+  void _renew() {
+    Clipboard.setData(const ClipboardData(text: kLicenseApi));
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+      backgroundColor: Color(0xFF17C767),
+      content: Text('คัดลอกลิงก์แล้ว — เปิดในเบราว์เซอร์เพื่อต่ออายุ/ซื้อแพ็กเกจ', style: TextStyle(color: Colors.black, fontWeight: FontWeight.w600)),
+    ));
+  }
+
   @override
   Widget build(BuildContext context) {
-    const grn = Color(0xFF3CFF8A), red = Color(0xFFFF4D4D);
-    return Scaffold(backgroundColor: Colors.black, body: SafeArea(child: Center(child: SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
-      child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 560), child: Column(mainAxisSize: MainAxisSize.min, children: [
-        const Text('TIWSHOP', style: TextStyle(fontFamily: 'Ethnocentric', fontSize: 30, color: grn)),
-        const SizedBox(height: 6),
-        const Text('แอพนี้ยังไม่ได้ปลดล็อก', style: TextStyle(fontFamily: kFont, fontSize: 20, color: Colors.white)),
-        const SizedBox(height: 4),
-        const Text('ส่งรหัสเครื่องนี้ให้ร้าน เพื่อรับรหัสปลดล็อก', style: TextStyle(fontSize: 13, color: Colors.white54)),
-        const SizedBox(height: 22),
-        Row(children: [
-          const SizedBox(width: 96, child: Text('รหัสเครื่อง', style: TextStyle(color: Colors.white54, fontSize: 13))),
-          Expanded(child: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-            decoration: BoxDecoration(border: Border.all(color: Colors.white24), borderRadius: BorderRadius.circular(8)),
-            child: Text(_dev, style: const TextStyle(fontFamily: 'monospace', fontSize: 18, color: Colors.white, fontWeight: FontWeight.bold)))),
-          const SizedBox(width: 8),
-          GestureDetector(onTap: () => Clipboard.setData(ClipboardData(text: _dev)),
-            child: Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-              decoration: BoxDecoration(border: Border.all(color: grn), borderRadius: BorderRadius.circular(8)),
-              child: const Text('คัดลอก', style: TextStyle(color: grn)))),
-        ]),
-        const SizedBox(height: 12),
-        Row(children: [
-          const SizedBox(width: 96, child: Text('รหัสปลดล็อก', style: TextStyle(color: Colors.white54, fontSize: 13))),
-          Expanded(child: TextField(controller: _ctl, textCapitalization: TextCapitalization.characters,
-            style: const TextStyle(fontFamily: 'monospace', fontSize: 18, color: Colors.white),
-            decoration: InputDecoration(hintText: 'TIW-XXXX-XXXX-XXXX', hintStyle: const TextStyle(color: Colors.white24), isDense: true,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-              enabledBorder: OutlineInputBorder(borderSide: const BorderSide(color: red), borderRadius: BorderRadius.circular(8)),
-              focusedBorder: OutlineInputBorder(borderSide: const BorderSide(color: grn), borderRadius: BorderRadius.circular(8))))),
-        ]),
-        if (_err.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_err, style: const TextStyle(color: red, fontSize: 13))),
-        const SizedBox(height: 18),
-        SizedBox(width: double.infinity, child: GestureDetector(onTap: _busy ? null : _unlock,
-          child: Container(height: 50, alignment: Alignment.center,
-            decoration: BoxDecoration(color: grn.withOpacity(_busy ? 0.4 : 1), borderRadius: BorderRadius.circular(10)),
-            child: Text(_busy ? 'กำลังปลดล็อก...' : 'ปลดล็อก', style: const TextStyle(fontFamily: kFont, fontSize: 17, color: Colors.black, fontWeight: FontWeight.bold))))),
-        const SizedBox(height: 16),
-        const Text('ติดต่อร้าน: ช่างทิวเมืองเลย 0810124526', style: TextStyle(color: Colors.white38, fontSize: 12)),
-      ])),
-    ))));
+    const grn = Color(0xFF3CFF8A), red = Color(0xFFFF4D4D), amber = Color(0xFFFFB020);
+    final labelW = MediaQuery.of(context).size.width < 420 ? 84.0 : 96.0;
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: Stack(fit: StackFit.expand, children: [
+        Image.asset('assets/bg.jpg', fit: BoxFit.cover),
+        Container(color: Colors.black.withOpacity(0.58)),
+        SafeArea(child: Center(child: SingleChildScrollView(
+          padding: const EdgeInsets.all(18),
+          child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 560), child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Stack(children: [
+              Container(
+                padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
+                decoration: BoxDecoration(
+                  color: Colors.black.withOpacity(0.74),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: grn.withOpacity(0.7), width: 1.5),
+                  boxShadow: [BoxShadow(color: grn.withOpacity(0.28), blurRadius: 30, spreadRadius: 1)],
+                ),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Image.asset('assets/logo.png', height: 64, fit: BoxFit.contain),
+                  const SizedBox(height: 14),
+                  const Text('แอพนี้ยังไม่ได้ปลดล็อก', textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 20, color: Colors.white, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 4),
+                  const Text('ส่งรหัสเครื่องนี้ให้ร้าน เพื่อรับรหัสปลดล็อก', textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 13, color: Colors.white54)),
+                  const SizedBox(height: 22),
+                  Row(children: [
+                    SizedBox(width: labelW, child: const Text('รหัสเครื่อง', style: TextStyle(color: Colors.white54, fontSize: 13))),
+                    Expanded(child: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                      decoration: BoxDecoration(color: Colors.white.withOpacity(0.04), border: Border.all(color: Colors.white24), borderRadius: BorderRadius.circular(8)),
+                      child: Text(_dev, style: const TextStyle(fontFamily: 'monospace', fontSize: 18, color: Colors.white, fontWeight: FontWeight.bold)))),
+                    const SizedBox(width: 8),
+                    GestureDetector(onTap: () => Clipboard.setData(ClipboardData(text: _dev)),
+                      child: Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                        decoration: BoxDecoration(color: grn.withOpacity(0.08), border: Border.all(color: grn), borderRadius: BorderRadius.circular(8)),
+                        child: const Text('คัดลอก', style: TextStyle(color: grn, fontWeight: FontWeight.w600)))),
+                  ]),
+                  const SizedBox(height: 12),
+                  Row(children: [
+                    SizedBox(width: labelW, child: const Text('รหัสปลดล็อก', style: TextStyle(color: Colors.white54, fontSize: 13))),
+                    Expanded(child: TextField(controller: _ctl, textCapitalization: TextCapitalization.characters,
+                      style: const TextStyle(fontFamily: 'monospace', fontSize: 18, color: Colors.white),
+                      decoration: InputDecoration(hintText: 'TIW-XXXX-XXXX-XXXX', hintStyle: const TextStyle(color: Colors.white24), isDense: true,
+                        filled: true, fillColor: Colors.white.withOpacity(0.04),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                        enabledBorder: OutlineInputBorder(borderSide: const BorderSide(color: red), borderRadius: BorderRadius.circular(8)),
+                        focusedBorder: OutlineInputBorder(borderSide: const BorderSide(color: grn, width: 1.6), borderRadius: BorderRadius.circular(8))))),
+                  ]),
+                  if (_err.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_err, textAlign: TextAlign.center, style: const TextStyle(color: red, fontSize: 13))),
+                  const SizedBox(height: 18),
+                  SizedBox(width: double.infinity, child: GestureDetector(onTap: _busy ? null : _unlock,
+                    child: Container(height: 52, alignment: Alignment.center,
+                      decoration: BoxDecoration(color: grn.withOpacity(_busy ? 0.4 : 1), borderRadius: BorderRadius.circular(10),
+                        boxShadow: _busy ? null : [BoxShadow(color: grn.withOpacity(0.4), blurRadius: 18, spreadRadius: -2)]),
+                      child: Text(_busy ? 'กำลังปลดล็อก...' : 'ปลดล็อก', style: const TextStyle(fontFamily: kFont, fontSize: 17, color: Colors.black, fontWeight: FontWeight.bold))))),
+                  const SizedBox(height: 12),
+                  GestureDetector(onTap: _renew, child: Container(
+                    width: double.infinity, padding: const EdgeInsets.symmetric(vertical: 13),
+                    decoration: BoxDecoration(color: amber.withOpacity(0.06), border: Border.all(color: amber.withOpacity(0.5)), borderRadius: BorderRadius.circular(10)),
+                    child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Icon(Icons.bolt, color: amber, size: 19),
+                      SizedBox(width: 7),
+                      Text('ต่ออายุ / ซื้อแพ็กเกจ', style: TextStyle(color: amber, fontSize: 15, fontWeight: FontWeight.w600)),
+                      SizedBox(width: 4),
+                      Icon(Icons.chevron_right, color: amber, size: 18),
+                    ]))),
+                ]),
+              ),
+              Positioned(top: 7, right: 16, child: Container(width: 34, height: 3, decoration: BoxDecoration(color: grn, borderRadius: BorderRadius.circular(2)))),
+              Positioned(bottom: 7, left: 16, child: Container(width: 34, height: 3, decoration: BoxDecoration(color: grn, borderRadius: BorderRadius.circular(2)))),
+            ]),
+            const SizedBox(height: 18),
+            const Text('จัดทำโดย ช่างทิวเมืองเลย  081-012-4526', textAlign: TextAlign.center, style: TextStyle(color: Colors.white54, fontSize: 12.5, fontWeight: FontWeight.w500)),
+            const SizedBox(height: 3),
+            const Text('ห้ามคัดลอกหรือแจกต่อ', textAlign: TextAlign.center, style: TextStyle(color: Colors.white38, fontSize: 11.5)),
+          ])),
+        ))),
+      ]),
+    );
   }
 }
