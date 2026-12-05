@@ -748,6 +748,13 @@ class GaugeController extends ChangeNotifier {
               distanceFilter: 0,
               intervalDuration: const Duration(milliseconds: 200),
               forceLocationManager: true,
+              // ดับหน้าจอแล้ว GPS ยังทำงานต่อ: รัน foreground service + wakelock
+              foregroundNotificationConfig: const ForegroundNotificationConfig(
+                notificationTitle: 'TIWSHOP กำลังจับ GPS',
+                notificationText: 'วัดความเร็ว / DYNO ทำงานอยู่ · แตะเพื่อกลับแอป',
+                enableWakeLock: true,
+                setOngoing: true,
+              ),
             )
           : (defaultTargetPlatform == TargetPlatform.iOS
               ? AppleSettings(
