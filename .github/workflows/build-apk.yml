@@ -84,6 +84,12 @@ jobs:
               <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
               <uses-feature android:name="android.hardware.bluetooth_le" android:required="true"/>
               <uses-feature android:name="android.hardware.usb.host" android:required="false"/>
+              <queries>
+                  <intent>
+                      <action android:name="android.intent.action.VIEW"/>
+                      <data android:scheme="https"/>
+                  </intent>
+              </queries>
           '''
           s = re.sub(r'(<manifest[^>]*>)', r'\1' + perms, s, count=1)
           s = re.sub(r'android:label="[^"]*"', 'android:label="TIWSHOP"', s, count=1)

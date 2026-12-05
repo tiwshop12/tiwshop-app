@@ -132,7 +132,14 @@ class _LockScreenState extends State<LockScreen> {
     setState(() => _busy = false);
     if (e == null) widget.onUnlocked(); else setState(() => _err = e);
   }
-  void _renew() {
+  Future<void> _renew() async {
+    final uri = Uri.parse(kLicenseApi);
+    try {
+      final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (ok) return;
+    } catch (_) {}
+    // เปิดเบราว์เซอร์ไม่ได้ -> คัดลอกลิงก์ให้แทน
+    if (!mounted) return;
     Clipboard.setData(const ClipboardData(text: kLicenseApi));
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
       backgroundColor: Color(0xFF17C767),
