@@ -201,13 +201,14 @@ function orderPill(s){return{wait:'s-unused',review:'s-near',paid:'s-active',rej
 function loadOrders(){
  api('/api/admin/orders').then(function(d){
   if(!d.ok){alert(d.err||'โหลดออเดอร์ไม่ได้');return;}
-  var h='<div class="bar"><button class="ghost" onclick="load()">‹ กลับหน้ารหัส</button><button class="ghost" onclick="loadOrders()">↻ รีเฟรช</button></div>';
+  var h='<div class="bar"><button class="ghost" onclick="load()">‹ กลับหน้ารหัส</button><button class="ghost" onclick="loadOrders()">↻ รีเฟรช</button><button class="ghost" id="clrRej" style="color:var(--red);border-color:rgba(255,90,90,.4)">🗑 ล้างที่ปฏิเสธ</button></div>';
   h+='<div class="stats">';
   var st=[['รอตรวจสลิป',d.stat.review,'amb'],['จ่ายแล้ว',d.stat.paid,'grn'],['รอชำระ',d.stat.wait,'mut'],['ปฏิเสธ',d.stat.rejected,'red']];
   st.forEach(function(s){h+='<div class="stat" style="--c:var(--'+s[2]+')"><div class="n">'+s[1]+'</div><div class="l">'+s[0]+'</div></div>';});
   h+='</div>';
   h+='<div class="panel"><div class="scroll"><table><thead><tr><th>ออเดอร์</th><th>ลูกค้า</th><th>แพ็ก</th><th>ยอด</th><th>เครื่อง</th><th>สถานะ</th><th>รหัส/จัดการ</th></tr></thead><tbody id="otb"></tbody></table></div></div>';
   document.getElementById('app').innerHTML=h;
+  var cr=document.getElementById('clrRej');if(cr)cr.onclick=function(){clearOrders('rejected');};
   var tb=document.getElementById('otb');tb.innerHTML='';
   d.rows.forEach(function(r){
    var tr=document.createElement('tr');
@@ -219,17 +220,23 @@ function loadOrders(){
     '<td><span class="pill '+orderPill(r.status)+'">'+orderState(r.status)+'</span></td>'+
     '<td></td>';
    var cell=tr.lastChild;
-   if(r.status==='paid'){ var c=document.createElement('span');c.className='code';c.style.fontSize='12px';c.textContent=r.code;cell.appendChild(c); }
+   var box=document.createElement('div');box.className='act';
+   if(r.status==='paid'){ var c=document.createElement('span');c.className='code';c.style.fontSize='12px';c.textContent=r.code;box.appendChild(c); }
    else if(r.status==='review'||r.status==='wait'){
     var ap=document.createElement('button');ap.className='sm a-grn';ap.textContent='อนุมัติ';ap.onclick=function(){approveOrder(r.id);};
     var rj=document.createElement('button');rj.className='sm a-red';rj.textContent='ปฏิเสธ';rj.onclick=function(){rejectOrder(r.id);};
-    var box=document.createElement('div');box.className='act';box.appendChild(ap);box.appendChild(rj);cell.appendChild(box);
-   } else { cell.textContent='—'; }
+    box.appendChild(ap);box.appendChild(rj);
+   }
+   var del=document.createElement('button');del.className='sm a-red';del.textContent='🗑 ลบ';del.style.opacity='.85';del.onclick=function(){deleteOrder(r.id);};
+   box.appendChild(del);
+   cell.appendChild(box);
    tb.appendChild(tr);
   });
  });
 }
 function approveOrder(id){ if(!confirm('อนุมัติออเดอร์ '+id+' และออกรหัสให้ลูกค้า?'))return; api('/api/admin/order/approve',{id:id}).then(function(d){ if(!d.ok){alert(d.err||'ไม่สำเร็จ');return;} alert('ออกรหัสแล้ว: '+d.code); loadOrders(); }); }
 function rejectOrder(id){ if(!confirm('ปฏิเสธออเดอร์ '+id+' ?'))return; api('/api/admin/order/reject',{id:id}).then(loadOrders); }
+function deleteOrder(id){ if(!confirm('ลบออเดอร์ '+id+' ถาวร? ข้อมูลจะหายออกจากระบบ'))return; api('/api/admin/order/delete',{id:id}).then(loadOrders); }
+function clearOrders(status){ var name=(status==='rejected')?'ที่ปฏิเสธทั้งหมด':'ทั้งหมด'; if(!confirm('ล้างออเดอร์'+name+' ถาวร?'))return; api('/api/admin/order/clear',{status:status}).then(loadOrders); }
 load();
 </script></body></html>
