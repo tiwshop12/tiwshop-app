@@ -143,7 +143,8 @@ input:focus{border-color:var(--grn);box-shadow:0 0 0 3px rgba(60,255,138,.14)}
    <div class="card" style="margin-bottom:12px"><div class="rowbtn" onclick="go('pkg')"><div class="ic" style="background:rgba(60,255,138,.12);border-color:rgba(60,255,138,.28)">⚡</div><div><div class="t">ต่ออายุ / ซื้อแพ็กเกจ</div><div class="d">เปิดสิทธิ์ · จ่ายด้วย QR พร้อมเพย์</div></div><div class="go">›</div></div></div>
    <div class="card" style="margin-bottom:12px"><div class="rowbtn" onclick="dl()"><div class="ic">⬇️</div><div><div class="t">ดาวน์โหลดแอป (Android)</div><div class="d">เวอร์ชันล่าสุด · กดโหลดได้เลย</div></div><div class="go">›</div></div></div>
    <div class="card" style="margin-bottom:12px"><div class="rowbtn" onclick="dlIos()"><div class="ic" style="background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2)">🍎</div><div><div class="t">สำหรับ iOS</div><div class="d">กดเพื่อคัดลอกลิงก์ติดตั้ง</div></div><div class="go">›</div></div></div>
-   <div class="card"><div class="rowbtn" onclick="location.href='/guide'"><div class="ic" style="background:rgba(255,176,32,.12);border-color:rgba(255,176,32,.28)">📖</div><div><div class="t">คู่มือการใช้งาน</div><div class="d">จูน · เขียนกล่อง · ต่อสาย · DYNO</div></div><div class="go">›</div></div></div>
+   <div class="card" style="margin-bottom:12px"><div class="rowbtn" onclick="location.href='/guide'"><div class="ic" style="background:rgba(255,176,32,.12);border-color:rgba(255,176,32,.28)">📖</div><div><div class="t">คู่มือการใช้งาน</div><div class="d">จูน · เขียนกล่อง · ต่อสาย · DYNO</div></div><div class="go">›</div></div></div>
+   <div class="card"><div class="rowbtn" onclick="contactMe()"><div class="ic" style="background:rgba(53,120,255,.16);border-color:rgba(53,120,255,.34)">💬</div><div><div class="t">ติดต่อสอบถามส่วนตัว</div><div class="d">แชท LINE · Facebook · โทรหาช่างทิวโดยตรง</div></div><div class="go">›</div></div></div>
   </div>
 
   <div id="pkg" class="sec">
@@ -205,6 +206,16 @@ function dlIos(){
  h+='<div class="step" style="font-family:ui-monospace,monospace;color:#d7ffe8;text-align:center">tiwshop12.github.io/tiwshop-app</div>';
  h+='<button class="filebtn" onclick="copyWebLink()">📋 คัดลอกลิงก์เว็บแอป</button>';
  h+='<button class="cls" style="border-color:var(--cy);color:var(--cy);margin-top:10px" onclick="openBluefy()"> ไปหน้า App Store (Bluefy)</button>';
+ h+='<button class="cls" onclick="closePay()">ปิด</button>';
+ el('sheet').innerHTML=h; el('ov').classList.add('on');
+}
+function contactMe(){
+ var h='<h3>ติดต่อช่างทิวเมืองเลย</h3>';
+ h+='<div class="sub" style="text-align:center;margin-bottom:4px">สอบถาม · สั่งซื้อ · แจ้งปัญหาการใช้งาน</div>';
+ h+='<div style="text-align:center;margin:14px 0"><img src="/line.png" alt="LINE QR" style="width:210px;height:210px;border-radius:16px;border:1px solid var(--line);background:#fff;padding:7px"><div class="d" style="margin-top:8px;color:#8fe9b4">สแกน QR นี้เพื่อแอดไลน์</div></div>';
+ h+='<a class="filebtn" href="https://www.facebook.com/share/1FyU7BEhsJ/" target="_blank" rel="noopener" style="border-style:solid;border-color:#3578ff;color:#9ec2ff;background:rgba(53,120,255,.1);text-decoration:none">เปิด Facebook เพจ/โปรไฟล์</a>';
+ h+='<a class="cls" href="tel:0810124526" style="display:block;text-align:center;text-decoration:none;border-color:var(--grn);color:var(--grn);font-weight:600">โทร 081-012-4526</a>';
+ h+='<a class="cls" href="tel:0654954585" style="display:block;text-align:center;text-decoration:none;border-color:var(--grn);color:var(--grn);font-weight:600">โทร 065-495-4585</a>';
  h+='<button class="cls" onclick="closePay()">ปิด</button>';
  el('sheet').innerHTML=h; el('ov').classList.add('on');
 }
