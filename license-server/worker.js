@@ -85,7 +85,7 @@ async function hmac(secret, msg) {
   return [...new Uint8Array(sig)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 async function makeToken(secret, device, code, exp) {
-  const payload = btoa(JSON.stringify({ d: device, c: code, e: exp }));
+  const payload = btoa(JSON.stringify({ d: device, c: code, e: exp, t: now() }));
   return payload + '.' + (await hmac(secret, payload));
 }
 
@@ -213,7 +213,8 @@ export default {
         if (!row || row.status === 'revoked') return J({ ok: false, err: 'ถูกระงับ' });
         if (row.device && row.device !== device) return J({ ok: false, err: 'เครื่องไม่ตรง' });
         if (row.expires_at && now() > row.expires_at) return J({ ok: false, err: 'หมดอายุ' });
-        return J({ ok: true, expiresAt: row.expires_at || 0 });
+        const token = await makeToken(env.SIGN_SECRET, device, row.code, row.expires_at || 0);
+        return J({ ok: true, expiresAt: row.expires_at || 0, token });
       }
 
       // ---------- หน้าแอดมิน ----------

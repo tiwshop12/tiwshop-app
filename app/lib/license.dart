@@ -22,12 +22,31 @@ class License {
     return d;
   }
 
+  // ต้องเช็คออนไลน์ซ้ำอย่างน้อยทุกกี่วัน (เผื่อออฟไลน์ใช้งานได้ภายในช่วงนี้)
+  static const int graceDays = 14;
+
   static Future<bool> valid() async {
     if (kIsWeb || kLicenseApi.isEmpty) return true; // เว็บ / ยังไม่เปิดระบบ = ไม่ล็อก
     final p = await SharedPreferences.getInstance();
     if (!(p.getBool('lic_ok') ?? false)) return false;
+    final nowS = DateTime.now().millisecondsSinceEpoch ~/ 1000;
     final exp = p.getInt('lic_exp') ?? 0; // 0 = ถาวร
-    if (exp != 0 && DateTime.now().millisecondsSinceEpoch ~/ 1000 > exp) return false;
+    if (exp != 0 && nowS > exp) return false;
+    // บังคับยืนยันกับเซิร์ฟเวอร์เป็นระยะ : กันแก้ค่าในเครื่อง / ก๊อปสิทธิ์ข้ามเครื่อง
+    final grace = graceDays * 86400;
+    var checked = p.getInt('lic_checked') ?? 0;
+    if (checked == 0) { // อัปเกรดจากเวอร์ชันเก่า : เริ่มนับจากตอนนี้
+      checked = nowS; await p.setInt('lic_checked', nowS);
+    }
+    if (nowS - checked > grace) {
+      await recheck(); // พยายามต่อเซิร์ฟเวอร์
+      final p2 = await SharedPreferences.getInstance();
+      if (!(p2.getBool('lic_ok') ?? false)) return false; // เซิร์ฟเวอร์แจ้งว่าใช้ไม่ได้
+      final c2 = p2.getInt('lic_checked') ?? 0;
+      if (nowS - c2 > grace) return false; // ต่อเซิร์ฟเวอร์ไม่ได้เกินกำหนด -> ล็อก
+      final e2 = p2.getInt('lic_exp') ?? 0;
+      if (e2 != 0 && nowS > e2) return false;
+    }
     return true;
   }
 
@@ -44,6 +63,7 @@ class License {
       await p.setString('lic_code', unlock.trim().toUpperCase());
       await p.setInt('lic_exp', (r['expiresAt'] as num?)?.toInt() ?? 0);
       await p.setString('lic_token', r['token']?.toString() ?? '');
+      await p.setInt('lic_checked', DateTime.now().millisecondsSinceEpoch ~/ 1000);
       return null;
     }
     return r['err']?.toString() ?? 'ปลดล็อกไม่สำเร็จ';
@@ -60,6 +80,8 @@ class License {
     if (r == null) return;
     if (r['ok'] == true) {
       await p.setInt('lic_exp', (r['expiresAt'] as num?)?.toInt() ?? 0);
+      await p.setInt('lic_checked', DateTime.now().millisecondsSinceEpoch ~/ 1000);
+      if (r['token'] != null) await p.setString('lic_token', r['token'].toString());
     } else {
       await p.setBool('lic_ok', false);
     }
