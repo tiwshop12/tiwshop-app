@@ -151,7 +151,7 @@ function render(stat){
     '<button class="ghost" onclick="loadOrders()">🧾 ออเดอร์</button>'+
     '<button class="ghost" onclick="load()">↻ รีเฟรช</button></div>';
  h+='<div class="panel"><div class="scroll"><table><thead><tr>'+
-    '<th>รหัสใช้งาน</th><th>ลูกค้า</th><th>อายุ</th><th class="cen">เครื่อง</th><th>หมดอายุ</th><th>สถานะ</th><th></th>'+
+    '<th>รหัสใช้งาน</th><th>ลูกค้า / เบอร์</th><th>อายุ</th><th>รหัสเครื่อง</th><th>หมดอายุ</th><th>สถานะ</th><th></th>'+
     '</tr></thead><tbody id="tb"></tbody></table></div></div>';
  document.getElementById('app').innerHTML=h;
  document.getElementById('btnGen').onclick=function(){document.getElementById('dlgGen').showModal();};
@@ -167,13 +167,14 @@ function handle(act,r){
 function draw(){
  var qel=document.getElementById('q');var q=(qel?qel.value:'').toLowerCase();
  var tb=document.getElementById('tb');tb.innerHTML='';
- ROWS.filter(function(r){return!q||(r.code+r.customer+r.phone).toLowerCase().indexOf(q)>=0;}).forEach(function(r){
+ ROWS.filter(function(r){return!q||(r.code+r.customer+r.phone+(r.device||'')).toLowerCase().indexOf(q)>=0;}).forEach(function(r){
   var tr=document.createElement('tr');
   var exp=r.kind==='perm'?'ไม่หมดอายุ':(r.activatedAt?fmtDate(r.expiresAt):'เริ่มนับเมื่อเปิดใช้');
+  var devc=r.device?('<span class="code" style="font-size:11px">'+esc(r.device)+'</span>'):'<span class="mut">ยังไม่ผูก</span>';
   tr.innerHTML='<td class="code">'+r.code+'</td>'+
-   '<td>'+(r.customer?esc(r.customer):'<span class="mut">—</span>')+(r.phone?' <span class="mut">'+esc(r.phone)+'</span>':'')+'</td>'+
+   '<td>'+(r.customer?esc(r.customer):'<span class="mut">—</span>')+(r.phone?'<br><span class="mut" style="font-size:12px">📞 '+esc(r.phone)+'</span>':'')+'</td>'+
    '<td>'+r.kindName+'</td>'+
-   '<td class="cen">'+r.bound+'/1</td>'+
+   '<td>'+devc+'</td>'+
    '<td>'+exp+'</td>'+
    '<td><span class="pill s-'+r.state+'">'+stateLabel(r.state)+'</span></td>'+
    '<td></td>';
@@ -213,7 +214,7 @@ function loadOrders(){
   d.rows.forEach(function(r){
    var tr=document.createElement('tr');
    tr.innerHTML='<td class="code" style="font-size:12px">'+r.id+'</td>'+
-    '<td>'+esc(r.email||'—')+'</td>'+
+    '<td>'+esc(r.email||'—')+(r.phone?'<br><span class="mut" style="font-size:12px">📞 '+esc(r.phone)+'</span>':'')+'</td>'+
     '<td>'+r.kindName+'</td>'+
     '<td>฿'+r.amount.toFixed(2)+'</td>'+
     '<td class="code" style="font-size:12px">'+(r.device||'—')+'</td>'+

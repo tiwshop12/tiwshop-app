@@ -151,6 +151,9 @@ input:focus{border-color:var(--grn);box-shadow:0 0 0 3px rgba(60,255,138,.14)}
    <div class="h2">รหัสเครื่องของคุณ (จากแอป)</div>
    <input id="devInput" placeholder="TIW-XXXX-XXXX" style="font-family:'JetBrains Mono';letter-spacing:1px;text-transform:uppercase">
    <div style="color:var(--mut);font-size:11.5px;margin:7px 2px 0">เปิดแอป → หน้าปลดล็อก → คัดลอกรหัสเครื่องมาวาง · สิทธิ์จะถูกล็อกกับเครื่องนี้</div>
+   <div class="h2">เบอร์ติดต่อ</div>
+   <input id="phInput" type="tel" inputmode="tel" placeholder="เบอร์โทร เช่น 0812345678" style="letter-spacing:1px">
+   <div style="color:var(--mut);font-size:11.5px;margin:7px 2px 0">เผื่อร้านต้องติดต่อกลับเรื่องการสั่งซื้อ (ไม่บังคับ)</div>
    <div class="h2">วิธีชำระเงิน</div>
    <div class="pay sel" id="pm-qr" onclick="selPay('qr')"><div class="ic">▦</div><div><div class="t">PromptPay QR</div><div class="d">สแกนผ่านแอปธนาคารไทย</div></div><div class="rb"></div></div>
    <div class="pay" id="pm-card" onclick="selPay('card')"><div class="ic">💳</div><div><div class="t">Visa / Mastercard</div><div class="d">เร็วๆ นี้</div></div><div class="rb"></div></div>
@@ -252,6 +255,7 @@ function loadMe(){
    if(L.code){el('st-code').style.display='';el('v-code').textContent=L.code;}
   }
   var sd=localStorage.getItem('tiw_dev'); if(sd&&!el('devInput').value) el('devInput').value=sd;
+  var sp=localStorage.getItem('tiw_phone'); var phe=el('phInput'); if(sp&&phe&&!phe.value) phe.value=sp;
  }).catch(function(){ show('login'); });
 }
 function copyCode(){var c=el('v-code').textContent;navigator.clipboard&&navigator.clipboard.writeText(c);}
@@ -260,7 +264,9 @@ function buy(kind){
  if(PAY==='card'){ alert('ช่องทางบัตรเครดิตเปิดเร็วๆ นี้ ใช้ PromptPay QR ไปก่อนนะครับ'); return; }
  var dev=(el('devInput').value||'').trim().toUpperCase();
  if(dev) localStorage.setItem('tiw_dev',dev);
- fetch('/api/order/create',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({kind:kind,device:dev})})
+ var phEl=el('phInput'); var ph=phEl?(phEl.value||'').trim():'';
+ if(ph) localStorage.setItem('tiw_phone',ph);
+ fetch('/api/order/create',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({kind:kind,device:dev,phone:ph})})
  .then(function(r){return r.json();}).then(function(d){
   if(!d.ok){ alert(d.err||'สร้างออเดอร์ไม่สำเร็จ'); return; }
   ORDER=d; openPay(d);
