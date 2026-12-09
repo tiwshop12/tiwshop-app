@@ -37,7 +37,7 @@ final Guid kFile = Guid('7a0f0005-5a41-5201-9c11-2a52a1c0de01'); // ส่งไ
 const kSvcS = '7a0f0001-5a41-5201-9c11-2a52a1c0de01', kDataS = '7a0f0002-5a41-5201-9c11-2a52a1c0de01', kCmdS = '7a0f0003-5a41-5201-9c11-2a52a1c0de01',
     kImgS = '7a0f0004-5a41-5201-9c11-2a52a1c0de01', kFileS = '7a0f0005-5a41-5201-9c11-2a52a1c0de01';
 
-const kFont = 'Ethnocentric';
+const kFont = 'Orbitron';
 // TIWSHOP: ให้ PageView ลากด้วยเมาส์ได้บนคอม/เว็บ (ปกติ Flutter ปิดการลากด้วยเมาส์ไว้)
 class _DragAnyBehavior extends MaterialScrollBehavior {
   @override
@@ -2470,7 +2470,7 @@ class _GaugePageState extends State<GaugePage> {
     ]);
   }
 
-  /// ตัวเลขกว้างคงที่ทีละตัว: ฟอนต์ Ethnocentric ตัวเลขกว้างไม่เท่ากัน ("1" แคบ) -> ถ้าไม่ล็อกความกว้าง นาฬิกาจะสั่นซ้ายขวาตอนวิ่ง
+  /// ตัวเลขกว้างคงที่ทีละตัว: ฟอนต์หัวเกจตัวเลขกว้างไม่เท่ากัน ("1" แคบ) -> ถ้าไม่ล็อกความกว้าง นาฬิกาจะสั่นซ้ายขวาตอนวิ่ง
   Widget _monoNum(String s, TextStyle st) {
     final fs = st.fontSize ?? 14;
     double w(String ch) => ch == '.' ? fs * 0.42 : (ch == ' ' ? fs * 0.3 : (RegExp(r'[0-9]').hasMatch(ch) ? fs * 1.0 : fs * 0.9));

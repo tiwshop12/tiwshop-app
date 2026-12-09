@@ -1,7 +1,7 @@
 name: gauge   # ต้องตรงกับ --project-name ใน build-apk.yml (แพ็กเกจ Android = com.ftp.gauge)
 description: TIWSHOP smart gauge app (BLE client for the TIWSHOP SMART GAUGE ESP32 K-Line gauge)
 publish_to: none
-version: 1.25.0+70   # กันแกะ: บังคับยืนยันออนไลน์ทุก 14 วัน + obfuscate
+version: 1.26.0+71   # เปลี่ยนฟอนต์เป็น Orbitron (OFL ใช้เชิงพาณิชย์ได้) แทน Ethnocentric
 
 environment:
   sdk: ">=3.3.0 <4.0.0"
@@ -41,6 +41,13 @@ flutter:
     - assets/splash.jpg
     - assets/tunelib/
   fonts:
-    - family: Ethnocentric
+    - family: Orbitron
       fonts:
-        - asset: assets/fonts/ethnocentric_rg.ttf
+        - asset: assets/fonts/Orbitron-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Orbitron-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Orbitron-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Orbitron-Black.ttf
+          weight: 900

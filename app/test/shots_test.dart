@@ -32,7 +32,7 @@ Future<void> _fonts() async {
   await fam('Roboto', ['$fd/Roboto-Regular.ttf', '$fd/Roboto-Medium.ttf', '$fd/Roboto-Bold.ttf']);
   await fam('NotoThai', ['$fd/NotoSansThai-Regular.ttf', '$fd/NotoSansThai-Bold.ttf']);
   await fam('MaterialIcons', ['$fd/MaterialIcons-Regular.otf']);
-  await fam('Ethnocentric', ['assets/fonts/ethnocentric_rg.ttf']);
+  await fam('Orbitron', ['assets/fonts/Orbitron-Regular.ttf', 'assets/fonts/Orbitron-Medium.ttf', 'assets/fonts/Orbitron-Bold.ttf', 'assets/fonts/Orbitron-Black.ttf']);
   await fam('monospace', ['$fd/RobotoMono-Regular.ttf', '$fd/DejaVuSansMono.ttf']);
   // ตัวอักษรเริ่มต้นของ CustomPainter (TextPainter ที่ไม่ระบุฟอนต์) ในเทสต์ = 'FlutterTest' -> แทนด้วยฟอนต์ไทย+อังกฤษ
   await fam('FlutterTest', ['$fd/Waree.ttf', '$fd/Waree-Bold.ttf']);
