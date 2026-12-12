@@ -1,7 +1,7 @@
 name: gauge   # ต้องตรงกับ --project-name ใน build-apk.yml (แพ็กเกจ Android = com.ftp.gauge)
 description: TIWSHOP smart gauge app (BLE client for the TIWSHOP SMART GAUGE ESP32 K-Line gauge)
 publish_to: none
-version: 1.26.0+71   # เปลี่ยนฟอนต์เป็น Orbitron (OFL ใช้เชิงพาณิชย์ได้) แทน Ethnocentric
+version: 1.27.0+72   # เพิ่มหน้า "อัพเดทเกจ (OTA)" ในตั้งค่า (ฝั่งแอพ)
 
 environment:
   sdk: ">=3.3.0 <4.0.0"

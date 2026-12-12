@@ -13,6 +13,7 @@ import 'package:file_picker/file_picker.dart';
 import 'ecu_db.dart';
 import 'tune.dart';
 import 'cable_tune.dart';
+import 'ota_page.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart' show getApplicationDocumentsDirectory;
@@ -1303,6 +1304,27 @@ class GaugeController extends ChangeNotifier {
     link = LinkState.idle;
     t = Telemetry();
     notifyListeners();
+  }
+
+  // ---- OTA: สั่งเกจเข้าโหมดอัปเดต แล้วปล่อยการเชื่อมต่อให้ OtaRunner ทำงานต่อ ----
+  bool get otaReady => _dev != null && _has(kCmdS); // ต่อผ่าน BLE อยู่ (OTA ไม่รองรับบนเว็บ)
+  String? get gaugeHint => gaugeId; // remoteId ของเกจ (คงเดิมหลังรีบูตเข้าโหมด OTA)
+  Future<bool> enterOtaMode() async {
+    if (!otaReady) return false;
+    try {
+      await _w(kCmdS, [9, 0x5A], resp: true); // opcode 9 = เข้าโหมด OTA (เฟิร์มแวร์ตั้ง boot=factory แล้วรีบูต)
+    } catch (_) {
+      return false;
+    }
+    await disconnect(); // ปล่อยลิงก์ + หยุดต่อใหม่อัตโนมัติ ระหว่าง OTA
+    return true;
+  }
+
+  // หลังจบ OTA (สำเร็จหรือล้มเหลว) กลับมาต่อเกจตัวเดิมอัตโนมัติ
+  Future<void> resumeAfterOta() async {
+    if (gaugeId == null) return;
+    _auto = true;
+    try { await _scanAndConnect(); } catch (_) {}
   }
 
   // ---- DTC (หน้า DTC): อ่าน/ลบโค้ดผ่านเกจ ----
@@ -3614,6 +3636,16 @@ class _SettingsPageState extends State<SettingsPage> {
                         const SizedBox(height: 12),
                         _panel(th, 'พื้นหลัง', Wrap(spacing: 12, runSpacing: 12, children: [
                           for (int i = 0; i < kBgs.length; i++) _bgDot(i),
+                        ])),
+                        const SizedBox(height: 12),
+                        _panel(th, 'อัพเดทเกจ (OTA)', Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          const Text('อัปเดตเฟิร์มแวร์เกจผ่านบลูทูธ ไม่ต้องต่อสาย', style: TextStyle(color: Colors.white70, fontSize: 13)),
+                          const SizedBox(height: 10),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: _action('เปิดหน้าอัปเดต', Icons.system_update, th,
+                                () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => OtaPage(c: widget.c)))),
+                          ),
                         ])),
                         const SizedBox(height: 12),
                         _panel(
