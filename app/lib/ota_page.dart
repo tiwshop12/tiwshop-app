@@ -2,8 +2,7 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'main.dart' show GaugeController, kGreen, kFont;
-import 'license.dart' show kLicenseApi;
+import 'main.dart' show GaugeController, kGreen, kFont, kLicenseApi;
 import 'ota.dart';
 
 String get _manifestUrl => '$kLicenseApi/fw/manifest.json';
