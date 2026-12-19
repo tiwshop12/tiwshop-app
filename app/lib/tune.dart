@@ -495,6 +495,8 @@ class _TunePageState extends State<TunePage> {
   final List<Uint8List> undo = [];
   late AxisView xa, ya; // x = หัวคอลัมน์, y = หัวแถว
   double? liveRpm, liveTps;
+  final Map<int, Set<int>> _hit = {}; // ตาราง (ti) -> ช่องที่เคยชนระหว่าง LIVE
+  Set<int> get _hitSet => _hit.putIfAbsent(ti, () => <int>{});
   Timer? _liveTimer;
   final _valCtl = TextEditingController(text: '1');
   double get _val => double.tryParse(_valCtl.text) ?? 1;
@@ -538,7 +540,9 @@ class _TunePageState extends State<TunePage> {
       final before = _liveCell();
       liveRpm = widget.getRpm?.call();
       liveTps = widget.getTps?.call();
-      if (_liveCell() != before) setState(() {});
+      final now = _liveCell();
+      final newHit = now != null && _hitSet.add(now);
+      if (now != before || newHit) setState(() {});
     });
   }
 
@@ -999,6 +1003,7 @@ class _TunePageState extends State<TunePage> {
             _tb(Icons.straighten, 'FIT', () => setState(_fit)),
             _tb(show3d ? Icons.grid_on : (t.is2d ? Icons.view_in_ar : Icons.show_chart), show3d ? 'ตาราง' : (t.is2d ? '3D' : 'กราฟ'), () => setState(() { show3d = !show3d; if (!show3d) _setSpin(false); }), col: _kMag, on: show3d),
             _tb(Icons.circle, 'LIVE', () => setState(() => live = !live), col: _kLime, on: live),
+            _tb(Icons.cleaning_services, 'ล้างจุด', (_hit[ti]?.isNotEmpty ?? false) ? () => setState(() => _hit[ti]!.clear()) : null, col: _kLime),
           ],
         ]),
       ),
@@ -1104,6 +1109,7 @@ class _TunePageState extends State<TunePage> {
     final v = bt.disp(r, c);
     final selected = sel.contains(k);
     final isLive = liveC == k;
+    final wasHit = _hit[ti]?.contains(k) ?? false;
     return GestureDetector(
       onTap: () => setState(() { if (selected) sel.remove(k); else sel.add(k); }),
       // TIWSHOP: ดับเบิลคลิก/แตะ 2 ที = แก้ค่าช่องนั้นทันที (ใช้ง่ายบนคอม)
@@ -1112,7 +1118,9 @@ class _TunePageState extends State<TunePage> {
         width: w, height: h, alignment: Alignment.center,
         decoration: BoxDecoration(
           color: _heat(v, cLo, cHi),
-          border: Border.all(color: isLive ? Colors.white : (selected ? _kMag : Colors.black26), width: isLive ? 2 : (selected ? 2 : 0.3)),
+          border: Border.all(
+            color: isLive ? Colors.white : (selected ? _kMag : (wasHit ? Colors.white70 : Colors.black26)),
+            width: isLive ? 3 : (selected ? 2 : (wasHit ? 1.2 : 0.3))),
         ),
         foregroundDecoration: selected ? BoxDecoration(color: _kMag.withOpacity(0.18)) : null,
         child: Text(bt.fmt(v), style: TextStyle(color: Colors.black.withOpacity(0.85), fontSize: 10 * ui, fontWeight: isLive ? FontWeight.w900 : FontWeight.w600)),
