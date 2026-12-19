@@ -690,7 +690,30 @@ class _TunePageState extends State<TunePage> {
 
   Future<void> _save() async {
     final base = widget.fileName.replaceAll(RegExp(r'\.bin$', caseSensitive: false), '');
-    final name = base.endsWith('_tuned') ? '$base.bin' : '${base}_tuned.bin';
+    final suggested = base.endsWith('_tuned') ? base : '${base}_tuned';
+    final ctrl = TextEditingController(text: suggested);
+    final entered = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('ตั้งชื่อไฟล์ที่เซฟ'),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          decoration: const InputDecoration(suffixText: '.bin', hintText: 'ชื่อไฟล์'),
+          onSubmitted: (v) => Navigator.pop(ctx, v),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('ยกเลิก')),
+          TextButton(onPressed: () => Navigator.pop(ctx, ctrl.text), child: const Text('เซฟ')),
+        ],
+      ),
+    );
+    ctrl.dispose();
+    if (entered == null) return;
+    var clean = entered.trim().replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1F]'), '_');
+    clean = clean.replaceAll(RegExp(r'\.bin$', caseSensitive: false), '');
+    if (clean.isEmpty) clean = suggested;
+    final name = '$clean.bin';
     await widget.onSave(name, Uint8List.fromList(bin));
     dirty = false;
     if (mounted) { setState(() {}); ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('เซฟลงคลัง: $name'))); }
