@@ -455,6 +455,7 @@ class _CableTunePageState extends State<CableTunePage> {
           xdf: doc,
           getRpm: cable ? () => _liveCache?.rpm : null,
           getTps: cable ? () => _liveCache?.tps : null,
+          getAfr: cable ? () => _liveCache?.afr : null,
           onSave: (name, bytes) async => _saveBin(name, bytes),
         )));
     _stopLive();

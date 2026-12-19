@@ -311,6 +311,7 @@ class _FlashPageState extends State<FlashPage> {
       xdf: doc,
       getRpm: () => (c.demo || c.ecuLive) ? c.t.rpm : null,
       getTps: () => (c.demo || c.ecuLive) ? c.t.tps : null,
+      getAfr: () => (c.demo || c.ecuLive) ? c.t.afr : null,
       onSave: (name, bytes) async { await c.importBinBytes(name, bytes); if (kIsWeb) webDownload(name, bytes); },
     )));
     await _load();

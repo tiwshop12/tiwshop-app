@@ -476,9 +476,9 @@ class TunePage extends StatefulWidget {
   final String fileName;
   final Uint8List bin;
   final XdfDoc xdf;
-  final double? Function()? getRpm, getTps; // อ่านค่าสดจากกล่อง (null = ไม่มี)
+  final double? Function()? getRpm, getTps, getAfr; // อ่านค่าสดจากกล่อง (null = ไม่มี)
   final Future<void> Function(String name, Uint8List bytes) onSave;
-  const TunePage({super.key, required this.fileName, required this.bin, required this.xdf, required this.onSave, this.getRpm, this.getTps});
+  const TunePage({super.key, required this.fileName, required this.bin, required this.xdf, required this.onSave, this.getRpm, this.getTps, this.getAfr});
   @override
   State<TunePage> createState() => _TunePageState();
 }
@@ -494,9 +494,9 @@ class _TunePageState extends State<TunePage> {
   List<List<double>>? clip;
   final List<Uint8List> undo = [];
   late AxisView xa, ya; // x = หัวคอลัมน์, y = หัวแถว
-  double? liveRpm, liveTps;
-  final Map<int, Set<int>> _hit = {}; // ตาราง (ti) -> ช่องที่เคยชนระหว่าง LIVE
-  Set<int> get _hitSet => _hit.putIfAbsent(ti, () => <int>{});
+  double? liveRpm, liveTps, liveAfr;
+  final Map<int, Map<int, double?>> _hit = {}; // ตาราง (ti) -> ช่องที่เคยชนระหว่าง LIVE = AFR ล่าสุดตอนชน
+  Map<int, double?> get _hitMap => _hit.putIfAbsent(ti, () => <int, double?>{});
   Timer? _liveTimer;
   final _valCtl = TextEditingController(text: '1');
   double get _val => double.tryParse(_valCtl.text) ?? 1;
@@ -540,9 +540,10 @@ class _TunePageState extends State<TunePage> {
       final before = _liveCell();
       liveRpm = widget.getRpm?.call();
       liveTps = widget.getTps?.call();
+      liveAfr = widget.getAfr?.call();
       final now = _liveCell();
-      final newHit = now != null && _hitSet.add(now);
-      if (now != before || newHit) setState(() {});
+      if (now != null) _hitMap[now] = liveAfr ?? _hitMap[now];
+      if (now != before || now != null) setState(() {});
     });
   }
 
@@ -610,6 +611,14 @@ class _TunePageState extends State<TunePage> {
       ),
     );
     if (v != null) _edit((r, c) => bt.setDisp(r, c, v));
+  }
+
+  // สีกรอบช่องที่เคยชน ตาม AFR (เหมือนสีใน MAIN: ต่ำกว่า 13 ฟ้า · 13-14.7 เขียว · สูงกว่า 14.7 แดง)
+  Color _afrFrame(double? v) {
+    if (v == null) return Colors.white70;
+    if (v < 13.0) return const Color(0xFF2EB8FF);
+    if (v <= 14.7) return const Color(0xFF3CFF8A);
+    return const Color(0xFFFF3B3B);
   }
 
   // สมูทแบบเฉลี่ยเพื่อนบ้าน 4 ทิศ: ค่าใหม่ = ครึ่งหนึ่งของค่าเดิม + ครึ่งหนึ่งของค่าเฉลี่ยเพื่อนบ้าน
@@ -1109,7 +1118,8 @@ class _TunePageState extends State<TunePage> {
     final v = bt.disp(r, c);
     final selected = sel.contains(k);
     final isLive = liveC == k;
-    final wasHit = _hit[ti]?.contains(k) ?? false;
+    final wasHit = _hit[ti]?.containsKey(k) ?? false;
+    final hitAfr = _hit[ti]?[k];
     return GestureDetector(
       onTap: () => setState(() { if (selected) sel.remove(k); else sel.add(k); }),
       // TIWSHOP: ดับเบิลคลิก/แตะ 2 ที = แก้ค่าช่องนั้นทันที (ใช้ง่ายบนคอม)
@@ -1119,7 +1129,7 @@ class _TunePageState extends State<TunePage> {
         decoration: BoxDecoration(
           color: _heat(v, cLo, cHi),
           border: Border.all(
-            color: isLive ? Colors.white : (selected ? _kMag : (wasHit ? Colors.white70 : Colors.black26)),
+            color: isLive ? Colors.white : (selected ? _kMag : (wasHit ? _afrFrame(hitAfr) : Colors.black26)),
             width: isLive ? 3 : (selected ? 2 : (wasHit ? 1.2 : 0.3))),
         ),
         foregroundDecoration: selected ? BoxDecoration(color: _kMag.withOpacity(0.18)) : null,
