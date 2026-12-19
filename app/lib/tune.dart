@@ -608,31 +608,6 @@ class _TunePageState extends State<TunePage> {
     if (v != null) _edit((r, c) => bt.setDisp(r, c, v));
   }
 
-  // ไล่ค่าเชิงเส้นระหว่างช่องแรกกับช่องสุดท้ายของแต่ละแถวในช่วงที่เลือก (เหมือน Interpolate ของ TunerPro)
-  void _interp() {
-    if (sel.length < 3 || !t.isTable) return;
-    _pushUndo();
-    final rows = <int, List<int>>{};
-    for (final k in sel) { rows.putIfAbsent(k ~/ bt.cols, () => []).add(k % bt.cols); }
-    final multiCol = rows.values.any((l) => l.length > 2);
-    if (multiCol) {
-      rows.forEach((r, cs) {
-        cs.sort(); if (cs.length < 3) return;
-        final a = bt.disp(r, cs.first), b = bt.disp(r, cs.last);
-        for (final c in cs) { bt.setDisp(r, c, a + (b - a) * (c - cs.first) / (cs.last - cs.first)); }
-      });
-    } else {
-      final cols = <int, List<int>>{};
-      for (final k in sel) { cols.putIfAbsent(k % bt.cols, () => []).add(k ~/ bt.cols); }
-      cols.forEach((c, rs) {
-        rs.sort(); if (rs.length < 3) return;
-        final a = bt.disp(rs.first, c), b = bt.disp(rs.last, c);
-        for (final r in rs) { bt.setDisp(r, c, a + (b - a) * (r - rs.first) / (rs.last - rs.first)); }
-      });
-    }
-    _afterEdit();
-  }
-
   // สมูทแบบเฉลี่ยเพื่อนบ้าน 4 ทิศ: ค่าใหม่ = ครึ่งหนึ่งของค่าเดิม + ครึ่งหนึ่งของค่าเฉลี่ยเพื่อนบ้าน
   // whole = true -> ทั้งตาราง, false -> เฉพาะช่องที่เลือก (เพื่อนบ้านนอกการเลือกยังใช้คำนวณ แต่ไม่ถูกแก้)
   void _smooth({required bool whole}) {
@@ -1012,7 +987,6 @@ class _TunePageState extends State<TunePage> {
           _tb(Icons.percent, '+', can ? () => _pct(_val) : null, col: _kGrn),
           _tb(Icons.edit, 'ตั้งค่า', can ? _setValue : null),
           if (!t.isConst) ...[
-            _tb(Icons.linear_scale, 'ไล่ค่า', sel.length >= 3 ? _interp : null, col: _kYel),
             _tb(Icons.blur_on, 'สมูทจุด', can ? () => _smooth(whole: false) : null, col: _kYel),
             _tb(Icons.grid_on, 'สมูทตาราง', () => _smooth(whole: true), col: _kYel),
             _tb(Icons.select_all, 'ทั้งหมด', () => setState(() { sel..clear()..addAll([for (int i = 0; i < t.count; i++) i]); })),
