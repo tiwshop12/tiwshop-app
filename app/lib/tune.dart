@@ -633,6 +633,29 @@ class _TunePageState extends State<TunePage> {
     _afterEdit();
   }
 
+  // สมูทแบบเฉลี่ยเพื่อนบ้าน 4 ทิศ: ค่าใหม่ = ครึ่งหนึ่งของค่าเดิม + ครึ่งหนึ่งของค่าเฉลี่ยเพื่อนบ้าน
+  // whole = true -> ทั้งตาราง, false -> เฉพาะช่องที่เลือก (เพื่อนบ้านนอกการเลือกยังใช้คำนวณ แต่ไม่ถูกแก้)
+  void _smooth({required bool whole}) {
+    if (!t.isTable || t.isConst || t.out == 3 || t.out == 4) return;
+    final targets = whole ? [for (int i = 0; i < t.count; i++) i] : sel.toList();
+    if (targets.isEmpty) return;
+    _pushUndo();
+    final rows = bt.rows, cols = bt.cols;
+    final v = List<double>.generate(t.count, (k) => bt.disp(k ~/ cols, k % cols)); // snapshot ก่อนแก้
+    for (final k in targets) {
+      final r = k ~/ cols, c = k % cols;
+      double sum = 0; int n = 0;
+      for (final d in const [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+        final rr = r + d[0], cc = c + d[1];
+        if (rr < 0 || cc < 0 || rr >= rows || cc >= cols) continue;
+        sum += v[rr * cols + cc]; n++;
+      }
+      if (n == 0) continue;
+      bt.setDisp(r, c, v[k] * 0.5 + (sum / n) * 0.5);
+    }
+    _afterEdit();
+  }
+
   void _copy() {
     if (sel.isEmpty) return;
     int r0 = 1 << 30, r1 = -1, c0 = 1 << 30, c1 = -1;
@@ -990,6 +1013,8 @@ class _TunePageState extends State<TunePage> {
           _tb(Icons.edit, 'ตั้งค่า', can ? _setValue : null),
           if (!t.isConst) ...[
             _tb(Icons.linear_scale, 'ไล่ค่า', sel.length >= 3 ? _interp : null, col: _kYel),
+            _tb(Icons.blur_on, 'สมูทจุด', can ? () => _smooth(whole: false) : null, col: _kYel),
+            _tb(Icons.grid_on, 'สมูทตาราง', () => _smooth(whole: true), col: _kYel),
             _tb(Icons.select_all, 'ทั้งหมด', () => setState(() { sel..clear()..addAll([for (int i = 0; i < t.count; i++) i]); })),
             _tb(Icons.deselect, 'ล้าง', can ? () => setState(sel.clear) : null),
             _tb(Icons.copy, 'COPY', can ? _copy : null),
