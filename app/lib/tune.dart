@@ -502,6 +502,8 @@ class _TunePageState extends State<TunePage> {
   double get _val => double.tryParse(_valCtl.text) ?? 1;
   // ขนาดหน้าจูน (ตัวอักษร/ช่อง/ปุ่ม) — ปรับได้ จำค่าไว้
   double ui = 0;
+  double? _fitK; // สเกลตารางจากปุ่ม FIT (null = ใช้ขนาดหน้าจูนปกติ)
+  double get _gk => _fitK ?? ui;
   // ลากเลือกหลายช่อง (กดค้างแล้วลาก)
   final _hs = ScrollController(), _vs = ScrollController();
   final _gridKey = GlobalKey(), _viewKey = GlobalKey();
@@ -551,7 +553,7 @@ class _TunePageState extends State<TunePage> {
   void dispose() { _liveTimer?.cancel(); _spinT?.cancel(); _edgeTimer?.cancel(); _valCtl.dispose(); _hs.dispose(); _vs.dispose(); super.dispose(); }
 
   void _setUi(double v) {
-    setState(() => ui = v.clamp(0.7, 1.8));
+    setState(() { ui = v.clamp(0.7, 1.8); _fitK = null; });
     SharedPreferences.getInstance().then((p) => p.setDouble('tuneScale', ui));
   }
 
@@ -570,6 +572,33 @@ class _TunePageState extends State<TunePage> {
     double lo = 1e18, hi = -1e18;
     for (int r = 0; r < bt.rows; r++) for (int c = 0; c < bt.cols; c++) { final v = bt.disp(r, c); if (v < lo) lo = v; if (v > hi) hi = v; }
     cLo = lo; cHi = hi;
+  }
+
+  // ขนาดตารางที่สเกล f (ต้องตรงกับ _grid)
+  Size _gridSize(double f) {
+    double cw = 44 * f;
+    for (int r = 0; r < bt.rows; r++) for (int c = 0; c < bt.cols; c++) { cw = math.max(cw, _textW(bt.fmt(bt.disp(r, c)), 6.4 * f)); }
+    for (final str in xa.text) { cw = math.max(cw, _textW(str, 6.0 * f)); }
+    cw = math.min(cw, 100 * f);
+    double hw = 40 * f;
+    for (final str in ya.text) { hw = math.max(hw, _textW(str, 6.0 * f)); }
+    hw = math.min(hw, 116 * f);
+    return Size(hw + cw * bt.cols, 27.0 * f * (bt.rows + 1));
+  }
+
+  void _fitView() {
+    _fit();
+    if (!t.isTable) { setState(() {}); return; }
+    final box = _viewKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) { setState(() {}); return; }
+    final vw = box.size.width - 12, vh = box.size.height - 12;
+    double lo = 0.3, hi = 3.0;
+    for (int i = 0; i < 22; i++) {
+      final mid = (lo + hi) / 2;
+      final g = _gridSize(mid);
+      if (g.width <= vw && g.height <= vh) { lo = mid; } else { hi = mid; }
+    }
+    setState(() => _fitK = lo);
   }
 
   void _pushUndo() { undo.add(Uint8List.fromList(bin)); if (undo.length > 30) undo.removeAt(0); }
@@ -730,7 +759,7 @@ class _TunePageState extends State<TunePage> {
     if (mounted) { setState(() {}); ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('เซฟลงคลัง: $name'))); }
   }
 
-  void _go(int i) { if (i < 0 || i >= items.length) return; setState(() { ti = i; _load(); }); }
+  void _go(int i) { if (i < 0 || i >= items.length) return; setState(() { ti = i; _fitK = null; _load(); }); }
 
   IconData _icon(XdfTable e) => e.isFlag ? Icons.check_box_outlined : e.isPatch ? Icons.build_circle_outlined : e.isInfo ? Icons.info_outline
       : (e.is2d ? Icons.grid_on : (e.isConst ? Icons.looks_one_outlined : Icons.view_week_outlined));
@@ -1009,7 +1038,7 @@ class _TunePageState extends State<TunePage> {
           ],
           _tb(Icons.undo, '', undo.isEmpty ? null : _applyUndo),
           if (!t.isConst) ...[
-            _tb(Icons.straighten, 'FIT', () => setState(_fit)),
+            _tb(Icons.straighten, 'FIT', _fitView),
             _tb(show3d ? Icons.grid_on : (t.is2d ? Icons.view_in_ar : Icons.show_chart), show3d ? 'ตาราง' : (t.is2d ? '3D' : 'กราฟ'), () => setState(() { show3d = !show3d; if (!show3d) _setSpin(false); }), col: _kMag, on: show3d),
             _tb(Icons.circle, 'LIVE', () => setState(() => live = !live), col: _kLime, on: live),
             _tb(Icons.cleaning_services, 'ล้างจุด', (_hit[ti]?.isNotEmpty ?? false) ? () => setState(() => _hit[ti]!.clear()) : null, col: _kLime),
@@ -1047,7 +1076,7 @@ class _TunePageState extends State<TunePage> {
   }
 
   Widget _grid(int? liveC) {
-    final f = ui;
+    final f = _gk;
     double cw = 44 * f;
     for (int r = 0; r < bt.rows; r++) for (int c = 0; c < bt.cols; c++) { cw = math.max(cw, _textW(bt.fmt(bt.disp(r, c)), 6.4 * f)); }
     for (final str in xa.text) { cw = math.max(cw, _textW(str, 6.0 * f)); }
@@ -1133,7 +1162,7 @@ class _TunePageState extends State<TunePage> {
             width: isLive ? 3 : (selected ? 2 : (wasHit ? 1.2 : 0.3))),
         ),
         foregroundDecoration: selected ? BoxDecoration(color: _kMag.withOpacity(0.18)) : null,
-        child: Text(bt.fmt(v), style: TextStyle(color: Colors.black.withOpacity(0.85), fontSize: 10 * ui, fontWeight: isLive ? FontWeight.w900 : FontWeight.w600)),
+        child: Text(bt.fmt(v), style: TextStyle(color: Colors.black.withOpacity(0.85), fontSize: 10 * _gk, fontWeight: isLive ? FontWeight.w900 : FontWeight.w600)),
       ),
     );
   }
