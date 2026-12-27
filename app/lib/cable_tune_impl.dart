@@ -13,6 +13,72 @@ import 'flash_engine.dart';
 
 const bool cableSupported = true;
 
+const List<int> kEchoBauds = [10400, 57600, 115200, 250000, 500000, 1000000];
+
+/// ทดสอบความเร็วสาย: ส่งข้อมูลทดสอบแล้วนับไบต์ที่ได้ยินกลับ (echo) ที่แต่ละบอดเรต
+/// ไม่มีการส่งคำสั่งไปยัง ECU แต่ควรถอดกล่อง ECU ออกจากวงจร K-Line ก่อนทดสอบ
+Future<void> cableEchoTest(BuildContext context) async {
+  final messenger = ScaffoldMessenger.of(context);
+  if (!UsbSerial.isSupported) {
+    messenger.showSnackBar(const SnackBar(content: Text('เครื่องนี้ไม่รองรับ USB-OTG')));
+    return;
+  }
+  final usb = UsbSerial.instance;
+  final devs = (await usb.listDevices()).where((d) => d.isSerial).toList();
+  if (devs.isEmpty) {
+    messenger.showSnackBar(const SnackBar(content: Text('ไม่พบสาย — เสียบ FTDI/CH340 ผ่าน OTG')));
+    return;
+  }
+  final pattern = Uint8List.fromList(List<int>.generate(256, (i) => (i * 37 + 11) & 0xFF));
+  final lines = <String>[];
+  for (final baud in kEchoBauds) {
+    UsbSerialPort? port;
+    StreamSubscription<Uint8List>? sub;
+    try {
+      port = await usb.open(devs.first, config: SerialConfig(baudRate: baud, dtr: true, rts: true));
+      final rx = <int>[];
+      sub = port.input.listen((d) => rx.addAll(d), onError: (_) {});
+      final sw = Stopwatch()..start();
+      await port.write(pattern);
+      final until = DateTime.now().add(const Duration(seconds: 3));
+      while (rx.length < pattern.length && DateTime.now().isBefore(until)) {
+        await Future.delayed(const Duration(milliseconds: 5));
+      }
+      sw.stop();
+      int ok = 0;
+      for (int i = 0; i < pattern.length && i < rx.length; i++) {
+        if (rx[i] == pattern[i]) ok++;
+      }
+      lines.add('$baud bps: ตรง $ok/${pattern.length} ไบต์ · ${sw.elapsedMilliseconds} ms ${ok == pattern.length ? '✓' : '✗'}');
+    } catch (e) {
+      lines.add('$baud bps: ผิดพลาด $e');
+    } finally {
+      await sub?.cancel();
+      try { await port?.close(); } catch (_) {}
+    }
+  }
+  if (!context.mounted) return;
+  await showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('ทดสอบความเร็วสาย (echo)'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('ทดสอบนี้ไม่ส่งคำสั่งไปยัง ECU แต่ควรถอดกล่อง ECU ออกจากวงจร K-Line ก่อนทดสอบ', style: TextStyle(fontSize: 12)),
+          const SizedBox(height: 10),
+          ...lines.map((l) => Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Text(l, style: const TextStyle(fontFamily: 'monospace', fontSize: 12)),
+              )),
+        ],
+      ),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('ตกลง'))],
+    ),
+  );
+}
+
 // ---------- โหมดเชื่อมต่อผ่านสาย (ให้ทั้งแอพใช้เหมือน BLE) ----------
 abstract class CableSession {
   Future<bool> connect();
@@ -461,6 +527,12 @@ class _CableTunePageState extends State<CableTunePage> {
     _stopLive();
   }
 
+  Future<void> _echoTest() async {
+    await _disconnect();
+    if (!mounted) return;
+    await cableEchoTest(context);
+  }
+
   Future<void> _disconnect() async {
     _stopLive();
     await _kl?.dispose();
@@ -528,6 +600,13 @@ class _CableTunePageState extends State<CableTunePage> {
             style: OutlinedButton.styleFrom(foregroundColor: _amber, side: const BorderSide(color: _amber)),
             icon: const Icon(Icons.tune),
             label: const Text('จูนไฟล์ (เปิด BIN + XDF)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+          )),
+          const SizedBox(height: 8),
+          SizedBox(height: 48, child: OutlinedButton.icon(
+            onPressed: _busy ? null : _echoTest,
+            style: OutlinedButton.styleFrom(foregroundColor: _cyan, side: const BorderSide(color: _cyan)),
+            icon: const Icon(Icons.network_check),
+            label: const Text('ทดสอบความเร็วสาย (echo)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
           )),
           const SizedBox(height: 14),
           const Align(alignment: Alignment.centerLeft, child: Text('บันทึก', style: TextStyle(color: _mut, fontWeight: FontWeight.bold))),
