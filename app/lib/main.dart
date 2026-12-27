@@ -1446,7 +1446,8 @@ class GaugeController extends ChangeNotifier {
         for (final b in part) {
           sum = (sum + b) & 0xFFFF;
         }
-        await _w(kFileS, [2, ...part]);
+        // ส่งข้อมูลแบบ write-without-response (ถ้าเกจรองรับ) เพื่อให้เร็วขึ้น ความถูกต้องเช็กด้วย checksum ตอนท้าย
+        await _w(kFileS, [2, ...part], resp: false);
         onProgress(end / n);
       }
       await _w(kFileS, [3, sum & 255, (sum >> 8) & 255]);
