@@ -2049,6 +2049,8 @@ class _GaugePageState extends State<GaugePage> {
                 if (!kIsWeb && cableSupported) ...[
                   const SizedBox(width: 6),
                   _btn('CABLE', () => c.onCable ? c.disconnect() : c.connectCable(), th, active: c.onCable),
+                  const SizedBox(width: 6),
+                  _iconBtn(Icons.build, th, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CableTunePage()))),
                 ],
                 const SizedBox(width: 6),
                 _iconBtn(Icons.speed, th, () {
